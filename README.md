@@ -193,6 +193,16 @@ Edit the config in your editor and refresh the browser to inspect changes.
 The default template is intentionally generic for the beta. For project-specific
 layouts, pass a `templates` map or a `createCard` adapter in JavaScript.
 
+## Scene Cards
+
+A card can also be a small paper model that explains the idea of the page:
+
+![Papercraft scene titled Shared First, in which one strip of paper runs through three framed boxes.](.github/assets/shared-first.png)
+
+Scenes are JavaScript files that you commit, so labels are exact and the build does
+not call an AI service. The included agent skill can propose and build them from a
+post. See [Scene cards](docs/scenes.md).
+
 ## Framework Guides
 
 - [Astro](docs/astro.md)
@@ -291,6 +301,7 @@ pnpm run setup:playwright && pnpm run build
 ## General Documentation
 
 - [Data model](docs/data-model.md)
+- [Scene cards](docs/scenes.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
 ## Publishing

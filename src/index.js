@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 import YAML from "yaml";
+import { renderSceneFile, withSceneLaunchOptions } from "./scene.js";
 
 const defaultTemplate = readFileSync(new URL("./templates/default.html", import.meta.url), "utf8");
 
@@ -87,7 +88,7 @@ async function assertChromiumAvailable(launchOptions) {
   }
 }
 
-async function launchChromium(launchOptions) {
+export async function launchChromium(launchOptions) {
   await assertChromiumAvailable(launchOptions);
 
   try {
@@ -178,6 +179,12 @@ function getFrontmatterBackground(frontmatter, options) {
     : undefined;
 }
 
+function getFrontmatterScene(frontmatter) {
+  const src = frontmatter.scene?.src;
+
+  return typeof src === "string" && src.trim() ? { src } : undefined;
+}
+
 function defaultCardFromFrontmatter({ file, frontmatter, contentDir, options }) {
   const cardText = getFrontmatterCardText(frontmatter);
 
@@ -190,6 +197,7 @@ function defaultCardFromFrontmatter({ file, frontmatter, contentDir, options }) 
     description: frontmatter.description,
     cardText,
     background: getFrontmatterBackground(frontmatter, options),
+    scene: getFrontmatterScene(frontmatter),
     meta: options.getMeta ? options.getMeta({ file, frontmatter, contentDir }) : [],
   };
 }
@@ -499,6 +507,7 @@ export function createArticleCard(input) {
     contentAlign: input.contentAlign ?? input["content-align"],
     brand: input.brand,
     background: input.background,
+    scene: input.scene,
     eyebrow: input.eyebrow ?? input.siteName,
     title: input.title,
     description: input.description,
@@ -543,11 +552,26 @@ export async function generateOpenGraphCards(options) {
     await fs.rm(outputDir, { recursive: true, force: true });
   }
 
-  const browser = await launchChromium(options.launchOptions);
-  const page = await browser.newPage({
-    viewport: size,
-    deviceScaleFactor: options.deviceScaleFactor ?? 1,
-  });
+  // Open the browser only when a card needs it. Cached scenes do not.
+  let browserPromise;
+  let pagePromise;
+  const getBrowser = () => {
+    browserPromise ??= launchChromium(
+      cards.some((card) => card.scene)
+        ? withSceneLaunchOptions(options.launchOptions)
+        : options.launchOptions,
+    );
+    return browserPromise;
+  };
+  const getPage = () => {
+    pagePromise ??= getBrowser().then((browser) =>
+      browser.newPage({
+        viewport: size,
+        deviceScaleFactor: options.deviceScaleFactor ?? 1,
+      }),
+    );
+    return pagePromise;
+  };
   const results = [];
 
   try {
@@ -559,16 +583,32 @@ export async function generateOpenGraphCards(options) {
         },
         options,
       );
-      const images = await resolveCardImages(card, options);
-      const html = renderCardDocument(card, images, size, options);
       const filename = input.filename ?? `${input.id ?? slugify(input.title)}.png`;
       const outputPath = path.resolve(input.outputPath ?? path.join(outputDir, filename));
 
-      await screenshot(page, html, outputPath, size);
+      if (card.scene) {
+        const { png, alt } = await renderSceneFile({
+          src: card.scene.src,
+          size,
+          deviceScaleFactor: options.deviceScaleFactor,
+          samples: options.sceneSamples,
+          cacheDir: options.sceneCacheDir,
+          getBrowser,
+        });
+        await fs.mkdir(path.dirname(outputPath), { recursive: true });
+        await fs.writeFile(outputPath, png);
+        results.push({ id: input.id, outputPath, alt });
+        continue;
+      }
+
+      const images = await resolveCardImages(card, options);
+      const html = renderCardDocument(card, images, size, options);
+
+      await screenshot(await getPage(), html, outputPath, size);
       results.push({ id: input.id, outputPath });
     }
   } finally {
-    await browser.close();
+    await (await browserPromise)?.close();
   }
 
   return results;

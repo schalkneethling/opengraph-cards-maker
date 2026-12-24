@@ -1,0 +1,88 @@
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { generateOpenGraphCards } from "../../src/index.js";
+
+let dir;
+const launchOptions = process.env.OG_CARDS_CHROMIUM
+  ? { executablePath: process.env.OG_CARDS_CHROMIUM }
+  : undefined;
+
+beforeEach(async () => {
+  dir = await mkdtemp(path.join(os.tmpdir(), "og-cards-browser-"));
+});
+
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true });
+});
+
+async function generate(source, options = {}) {
+  const src = path.join(dir, "scene.js");
+  await writeFile(src, source);
+
+  return generateOpenGraphCards({
+    outputDir: path.join(dir, "out"),
+    sceneCacheDir: path.join(dir, "cache"),
+    sceneSamples: 2,
+    launchOptions,
+    cards: [{ id: "card", title: "Card", scene: { src } }],
+    ...options,
+  });
+}
+
+const simpleScene = `
+export const alt = "One word cut from paper";
+export default ({ kit }) => {
+  kit.backdrop(kit.palette.blue);
+  kit.headline([{ text: "Hi", layer: kit.palette.red }]);
+};
+`;
+
+describe("scene rendering", () => {
+  it("writes a PNG at the card size and returns the alternative text", async () => {
+    const [result] = await generate(simpleScene);
+    const png = await readFile(result.outputPath);
+
+    expect(result.alt).toBe("One word cut from paper");
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it("renders the same bytes twice without the cache", async () => {
+    const [first] = await generate(simpleScene, { sceneCacheDir: false });
+    const before = await readFile(first.outputPath);
+    const [second] = await generate(simpleScene, { sceneCacheDir: false });
+
+    expect((await readFile(second.outputPath)).equals(before)).toBe(true);
+  });
+
+  it("reuses a cached render, including its alternative text", async () => {
+    await generate(simpleScene);
+    const cached = (await readdir(path.join(dir, "cache"))).find((name) => name.endsWith(".png"));
+    await writeFile(path.join(dir, "cache", cached), "from the cache");
+
+    const [result] = await generate(simpleScene);
+
+    expect(await readFile(result.outputPath, "utf8")).toBe("from the cache");
+    expect(result.alt).toBe("One word cut from paper");
+  });
+
+  it("names the scene file when the scene throws", async () => {
+    await expect(
+      generate(`export default () => { throw new Error("no paper left"); };`),
+    ).rejects.toThrow(/scene\.js.*no paper left/s);
+  });
+
+  it("rejects headline characters the display font cannot draw", async () => {
+    await expect(
+      generate(`export default ({ kit }) => kit.headline([{ text: "你好" }]);`),
+    ).rejects.toThrow(/cannot draw "你"/);
+  });
+
+  it("blocks network access from scenes", async () => {
+    await expect(
+      generate(`export default async () => { await fetch("https://example.com/"); };`),
+    ).rejects.toThrow(/Failed to fetch/);
+  });
+});

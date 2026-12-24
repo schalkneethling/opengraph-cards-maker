@@ -1,0 +1,10 @@
+{
+  "outputDir": "./out",
+  "cards": [
+    {
+      "id": "shared-first",
+      "title": "Shared First",
+      "scene": { "src": "./shared-first.js" }
+    }
+  ]
+}

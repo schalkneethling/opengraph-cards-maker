@@ -4,11 +4,14 @@ import { createServer } from "vite";
 import { readConfig } from "./config.js";
 import {
   createCard,
+  escapeHTML,
   defaultCardSize,
+  launchChromium,
   renderCardDocument,
   resolveCardImages,
   slugify,
 } from "./index.js";
+import { renderSceneFile, withSceneLaunchOptions } from "./scene.js";
 
 const previewTemplate = readFileSync(new URL("./templates/preview.html", import.meta.url), "utf8");
 
@@ -20,6 +23,21 @@ function send(res, statusCode, contentType, body) {
 
 function getOutputFilename(input) {
   return input.filename ?? `${input.id ?? slugify(input.title)}.png`;
+}
+
+// Fewer lighting passes than a real build, so that edits show up sooner.
+const previewSceneSamples = 12;
+
+async function getSceneHtml(card, config, size, getBrowser) {
+  const { png, alt } = await renderSceneFile({
+    src: card.scene.src,
+    size,
+    samples: previewSceneSamples,
+    cacheDir: config.sceneCacheDir,
+    getBrowser,
+  });
+
+  return `<!doctype html><html lang="en"><body style="margin: 0"><img src="data:image/png;base64,${png.toString("base64")}" alt="${escapeHTML(alt)}" width="${size.width}" height="${size.height}" style="display: block"></body></html>`;
 }
 
 async function getPreviewCards(configPath) {
@@ -35,6 +53,12 @@ async function getPreviewCards(configPath) {
     throw new Error("Preview requires a non-empty cards array.");
   }
 
+  let browserPromise;
+  const getBrowser = () => {
+    browserPromise ??= launchChromium(withSceneLaunchOptions(config.launchOptions));
+    return browserPromise;
+  };
+
   const renderedCards = await Promise.all(
     cards.map(async (input, index) => {
       const card = createCard(
@@ -44,8 +68,9 @@ async function getPreviewCards(configPath) {
         },
         config,
       );
-      const images = await resolveCardImages(card, config);
-      const html = renderCardDocument(card, images, size, config);
+      const html = card.scene
+        ? await getSceneHtml(card, config, size, getBrowser)
+        : renderCardDocument(card, await resolveCardImages(card, config), size, config);
       const filename = getOutputFilename(input);
       const outputPath = path.resolve(input.outputPath ?? path.join(outputDir, filename));
 
@@ -58,7 +83,9 @@ async function getPreviewCards(configPath) {
         html,
       };
     }),
-  );
+  ).finally(async () => {
+    await (await browserPromise)?.close();
+  });
 
   return {
     configPath: absolutePath,

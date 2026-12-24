@@ -29,6 +29,9 @@ await generateOpenGraphCards({
 - `theme`: Optional colors for the default template.
 - `templates`: Optional map of template render functions.
 - `createCard`: Optional function for adapting input objects before rendering.
+- `sceneSamples`: Lighting passes for each [scene card](scenes.md). Defaults to `64`.
+- `sceneCacheDir`: Where rendered scenes are kept between builds, or `false` for no cache.
+  Defaults to `node_modules/.cache/opengraph-cards-maker`.
 - `allowHttpImages`: Allow `http://` image URLs. Defaults to `false`.
 
 ## Card Fields
@@ -52,6 +55,7 @@ await generateOpenGraphCards({
 - `fontSizes`: Optional card-level font-size overrides for the default template.
 - `meta`: Optional list of small metadata chips.
 - `outputPath`: Optional absolute or config-relative output path.
+- `scene.src`: Optional path to a local [scene file](scenes.md), used instead of a template.
 - `status`: Optional status box.
 - `support`: Optional list of compact support cells.
 - `template`: Optional key for `templates`.

@@ -33,6 +33,11 @@ export interface ImageSource {
   [key: string]: unknown;
 }
 
+export interface SceneSource {
+  /** Path to a local JavaScript module. Scenes are code, so remote files are refused. */
+  src: string;
+}
+
 export interface MetaItem {
   label?: string;
   value?: string;
@@ -63,6 +68,7 @@ export interface CardInput {
   "content-align"?: ContentAlign;
   brand?: ImageSource;
   background?: ImageSource;
+  scene?: SceneSource;
   eyebrow?: string;
   siteName?: string;
   title?: string;
@@ -110,6 +116,10 @@ export interface GenerateOpenGraphCardsOptions {
   createCard?: (input: CardInput) => Card;
   allowHttpImages?: boolean;
   launchOptions?: import("playwright").LaunchOptions;
+  /** Lighting passes for each scene. More passes give smoother shadows. Defaults to 64. */
+  sceneSamples?: number;
+  /** Where rendered scenes are kept between builds. Set to `false` to turn it off. */
+  sceneCacheDir?: string | false;
   cards?: CardInput[];
   items?: CardInput[];
 }
@@ -117,6 +127,8 @@ export interface GenerateOpenGraphCardsOptions {
 export interface GenerateOpenGraphCardResult {
   id?: string;
   outputPath: string;
+  /** Alternative text exported by a scene, for `og:image:alt`. */
+  alt?: string;
 }
 
 export interface FrontmatterContext {
@@ -163,6 +175,9 @@ export const playwrightChromiumCiInstallCommand: string;
 
 export function createMissingChromiumError(cause: unknown): Error;
 export function isMissingChromiumError(error: unknown): boolean;
+export function launchChromium(
+  launchOptions?: import("playwright").LaunchOptions,
+): Promise<import("playwright").Browser>;
 export function escapeHTML(value?: unknown): string;
 export function slugify(value?: unknown): string;
 export function parseFrontmatter(source: string): Record<string, unknown> | null;
