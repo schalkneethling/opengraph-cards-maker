@@ -64,7 +64,8 @@ Facts:
 
 ## 4. Look at it and revise
 
-Render with `og-cards preview` and look at the picture. Then look at it again at
+Create or update a card config whose `scene.src` points at the new scene, run
+`og-cards preview ./cards.config.json`, and look at the picture. Then look at it again at
 about 400 pixels wide, because that is how most people will see it. Fix the first
 problem you find on this list and render again:
 

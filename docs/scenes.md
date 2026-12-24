@@ -80,8 +80,9 @@ Committing the cache also avoids that.
 ## Security
 
 A scene is JavaScript that runs in Chromium during your build, so only use scene
-files that you trust. Scenes must be local files. They cannot load other files or
-use the network.
+files that you trust. Scenes must be local files. Requests for other files or the
+network are refused, and so are WebSocket connections. This is a guard against
+mistakes, not a sandbox for untrusted code.
 
 ## Work with an Agent
 

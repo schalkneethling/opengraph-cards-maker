@@ -90,17 +90,28 @@ export function withSceneLaunchOptions(launchOptions = {}) {
   };
 }
 
+// Every file that shapes the picture, apart from Three.js, which counts by version.
+export function getRendererFingerprintFiles() {
+  return [
+    ...["kit.js", "page.js", "renderer.js"].map((file) => path.join(kitDir, file)),
+    resolveSceneRequest("/opentype.js"),
+    ...Object.values(fontFiles).map((file) => require.resolve(file)),
+  ];
+}
+
 async function getRendererFingerprint() {
-  const kitFiles = (await fs.readdir(kitDir)).sort();
-  const sources = await Promise.all(
-    kitFiles.map((file) => fs.readFile(path.join(kitDir, file), "utf8")),
-  );
+  const hash = createHash("sha256");
   const threePackage = await fs.readFile(
     path.join(resolveThreeDir(), "..", "package.json"),
     "utf8",
   );
+  hash.update(JSON.parse(threePackage).version);
 
-  return [JSON.parse(threePackage).version, ...sources];
+  for (const file of getRendererFingerprintFiles()) {
+    hash.update(await fs.readFile(file));
+  }
+
+  return hash.digest("hex");
 }
 
 export async function getSceneCacheKey({ source, size, deviceScaleFactor, samples }) {
@@ -168,6 +179,7 @@ async function renderInBrowser(browser, scenePath, options) {
 
   try {
     await page.route("**/*", (route) => answerRequest(route, scenePath));
+    await page.routeWebSocket(/.*/, (socket) => socket.close());
     await page.goto(`${sceneOrigin}/`);
     const { image, alt } = await page.evaluate(
       (settings) => globalThis.renderCardScene(settings),

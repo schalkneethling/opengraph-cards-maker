@@ -102,7 +102,8 @@ function placeBounce({ bounce, lamp, meshes, raycaster, sample }) {
   }
 
   bounce.position.copy(hit.point).addScaledVector(normal, 1.1);
-  bounce.color.copy(hit.object.material.color);
+  // Some materials, such as MeshNormalMaterial, have no color of their own.
+  bounce.color.set(hit.object.material.color ?? "#fff");
   bounce.intensity = 3.6 * Math.max(0, -normal.dot(direction));
 }
 

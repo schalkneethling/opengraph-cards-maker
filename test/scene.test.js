@@ -4,7 +4,13 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeConfig } from "../src/config.js";
 import { createArticleCard, createCardsFromContentFiles } from "../src/index.js";
-import { getSceneCacheKey, resolveSceneRequest, withSceneLaunchOptions } from "../src/scene.js";
+import { settleAll } from "../src/preview.js";
+import {
+  getRendererFingerprintFiles,
+  getSceneCacheKey,
+  resolveSceneRequest,
+  withSceneLaunchOptions,
+} from "../src/scene.js";
 
 const tempDirs = [];
 
@@ -88,6 +94,33 @@ describe("scene cache keys", () => {
     expect(await getSceneCacheKey({ ...base, samples: 9 })).not.toBe(key);
     expect(await getSceneCacheKey({ ...base, deviceScaleFactor: 2 })).not.toBe(key);
     expect(await getSceneCacheKey({ ...base, size: { width: 1200, height: 600 } })).not.toBe(key);
+  });
+});
+
+describe("renderer fingerprint", () => {
+  it("covers the fonts, because a font update changes the picture", () => {
+    const files = getRendererFingerprintFiles();
+
+    expect(files.filter((file) => /\.woff2?$/.test(file))).toHaveLength(3);
+    expect(files.some((file) => file.endsWith("opentype.module.js"))).toBe(true);
+  });
+});
+
+describe("settleAll", () => {
+  it("rejects only after every job has finished", async () => {
+    let isSlowJobDone = false;
+    const slowJob = new Promise((resolve) => setTimeout(resolve, 20)).then(() => {
+      isSlowJobDone = true;
+    });
+
+    await expect(settleAll([Promise.reject(new Error("missing scene")), slowJob])).rejects.toThrow(
+      "missing scene",
+    );
+    expect(isSlowJobDone).toBe(true);
+  });
+
+  it("returns values in order", async () => {
+    expect(await settleAll([Promise.resolve(1), 2])).toEqual([1, 2]);
   });
 });
 

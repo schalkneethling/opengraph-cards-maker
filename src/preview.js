@@ -28,6 +28,19 @@ function getOutputFilename(input) {
 // Fewer lighting passes than a real build, so that edits show up sooner.
 const previewSceneSamples = 12;
 
+// Like Promise.all, but waits for every job before it rejects. Otherwise a job that
+// is still running could open a browser after the cleanup has already happened.
+export async function settleAll(jobs) {
+  const results = await Promise.allSettled(jobs);
+  const failure = results.find(({ status }) => status === "rejected");
+
+  if (failure) {
+    throw failure.reason;
+  }
+
+  return results.map(({ value }) => value);
+}
+
 async function getSceneHtml(card, config, size, getBrowser) {
   const { png, alt } = await renderSceneFile({
     src: card.scene.src,
@@ -59,7 +72,7 @@ async function getPreviewCards(configPath) {
     return browserPromise;
   };
 
-  const renderedCards = await Promise.all(
+  const renderedCards = await settleAll(
     cards.map(async (input, index) => {
       const card = createCard(
         {

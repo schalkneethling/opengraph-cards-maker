@@ -360,7 +360,7 @@ export async function createKit({ seed = 11 } = {}) {
   }
 
   // Outlines for display lettering, taken from the font so spelling is exact.
-  function letters(text, size, tracking = 0.012) {
+  function letters(text, size, tracking = size * 0.0074) {
     const outline = new THREE.ShapePath();
     const scale = size / displayFont.unitsPerEm;
     const glyphs = displayFont.stringToGlyphs(text);
