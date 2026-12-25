@@ -73,6 +73,39 @@ describe("scene rendering", () => {
     expect(result.alt).toBe("One word cut from paper");
   });
 
+  it("renders again when a cached entry is damaged", async () => {
+    await generate(simpleScene);
+    const cacheDir = path.join(dir, "cache");
+    const meta = (await readdir(cacheDir)).find((name) => name.endsWith(".json"));
+    await writeFile(path.join(cacheDir, meta), "");
+
+    const [result] = await generate(simpleScene);
+
+    expect(result.alt).toBe("One word cut from paper");
+    expect(JSON.parse(await readFile(path.join(cacheDir, meta), "utf8")).alt).toBe(result.alt);
+    expect(await readdir(cacheDir)).toHaveLength(2);
+  });
+
+  it("renders the source it read, even if the file changes while Chromium opens", async () => {
+    const scenes = papercraft({ samples: 2, cacheDir: "cache" });
+    const editDuringLaunch = {
+      name: "edit-during-launch",
+      render: (context) =>
+        scenes.render({
+          ...context,
+          browser: async () => {
+            const edited = simpleScene.replace("One word", "Another word");
+            await writeFile(path.join(dir, "scene.js"), edited);
+            return context.browser();
+          },
+        }),
+    };
+
+    const [result] = await generate(simpleScene, { visualizer: editDuringLaunch });
+
+    expect(result.alt).toBe("One word cut from paper");
+  });
+
   it("mixes scenes and plain cards in one run", async () => {
     const results = await generate(simpleScene, {
       cards: [

@@ -55,15 +55,12 @@ describe("papercraft", () => {
 });
 
 describe("scene requests", () => {
-  it("serves the scene, the kit, and nothing outside them", () => {
-    const scenePath = path.resolve("/site/scenes/a.js");
-
-    expect(resolveSceneRequest("/scene.js", scenePath)).toBe(scenePath);
-    expect(resolveSceneRequest("/kit/kit.js", scenePath)).toMatch(/src[\\/]kit[\\/]kit\.js$/);
-    expect(resolveSceneRequest("/three/three.module.js", scenePath)).toMatch(/three\.module\.js$/);
-    expect(resolveSceneRequest("/kit/../index.js", scenePath)).toBeNull();
-    expect(resolveSceneRequest("/kit/%2e%2e/index.js", scenePath)).toBeNull();
-    expect(resolveSceneRequest("/helper.js", scenePath)).toBeNull();
+  it("serves the kit and Three.js, and nothing outside them", () => {
+    expect(resolveSceneRequest("/kit/kit.js")).toMatch(/src[\\/]kit[\\/]kit\.js$/);
+    expect(resolveSceneRequest("/three/three.module.js")).toMatch(/three\.module\.js$/);
+    expect(resolveSceneRequest("/kit/../index.js")).toBeNull();
+    expect(resolveSceneRequest("/kit/%2e%2e/index.js")).toBeNull();
+    expect(resolveSceneRequest("/helper.js")).toBeNull();
   });
 });
 

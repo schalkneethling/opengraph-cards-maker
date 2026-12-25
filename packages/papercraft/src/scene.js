@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -48,11 +48,7 @@ export function assertLocalScene(scene) {
 
 // Maps a request to a file. Anything that is not on the list returns null, so a
 // scene cannot read other files.
-export function resolveSceneRequest(pathname, scenePath) {
-  if (pathname === "/scene.js") {
-    return scenePath;
-  }
-
+export function resolveSceneRequest(pathname) {
   if (pathname === "/opentype.js") {
     return path.join(path.dirname(require.resolve("opentype.js")), "opentype.module.js");
   }
@@ -111,7 +107,8 @@ async function readCache(cacheDir, key) {
 
     return { image, alt: JSON.parse(meta).alt };
   } catch (error) {
-    if (error.code === "ENOENT") {
+    // A missing or damaged entry is rendered again.
+    if (error.code === "ENOENT" || error instanceof SyntaxError) {
       return null;
     }
 
@@ -119,13 +116,25 @@ async function readCache(cacheDir, key) {
   }
 }
 
-async function writeCache(cacheDir, key, { image, alt }) {
-  await fs.mkdir(cacheDir, { recursive: true });
-  await fs.writeFile(path.join(cacheDir, `${key}.png`), image);
-  await fs.writeFile(path.join(cacheDir, `${key}.json`), JSON.stringify({ alt }));
+// Renames a finished file into place, so that a failed write cannot leave a partial entry.
+async function writeWholeFile(file, contents) {
+  const temporaryFile = `${file}.${randomUUID()}.tmp`;
+
+  try {
+    await fs.writeFile(temporaryFile, contents);
+    await fs.rename(temporaryFile, file);
+  } finally {
+    await fs.rm(temporaryFile, { force: true });
+  }
 }
 
-async function answerRequest(route, scenePath) {
+async function writeCache(cacheDir, key, { image, alt }) {
+  await fs.mkdir(cacheDir, { recursive: true });
+  await writeWholeFile(path.join(cacheDir, `${key}.png`), image);
+  await writeWholeFile(path.join(cacheDir, `${key}.json`), JSON.stringify({ alt }));
+}
+
+async function answerRequest(route, source) {
   const url = new URL(route.request().url());
 
   if (url.origin !== sceneOrigin) {
@@ -138,7 +147,13 @@ async function answerRequest(route, scenePath) {
     return;
   }
 
-  const file = resolveSceneRequest(url.pathname, scenePath);
+  // The source that the cache key describes, not the file, which may have changed since.
+  if (url.pathname === "/scene.js") {
+    await route.fulfill({ contentType: contentTypes[".js"], body: source });
+    return;
+  }
+
+  const file = resolveSceneRequest(url.pathname);
 
   if (!file) {
     await route.fulfill({ status: 404, body: "Not found" });
@@ -151,11 +166,11 @@ async function answerRequest(route, scenePath) {
   });
 }
 
-async function renderInBrowser(browser, scenePath, options) {
+async function renderInBrowser(browser, { scenePath, source }, options) {
   const page = await browser.newPage();
 
   try {
-    await page.route("**/*", (route) => answerRequest(route, scenePath));
+    await page.route("**/*", (route) => answerRequest(route, source));
     await page.routeWebSocket(/.*/, (socket) => socket.close());
     await page.goto(`${sceneOrigin}/`);
     const { image, alt } = await page.evaluate(
@@ -194,7 +209,7 @@ export async function renderSceneFile({
     return cached;
   }
 
-  const rendered = await renderInBrowser(await browser(), scenePath, settings);
+  const rendered = await renderInBrowser(await browser(), { scenePath, source }, settings);
 
   if (key) {
     await writeCache(cacheDir, key, rendered);
