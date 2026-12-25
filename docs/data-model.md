@@ -163,7 +163,10 @@ For static sites that store metadata in frontmatter, use
 
 ```js
 import path from "node:path";
-import { createCardsFromContentFiles, generateOpenGraphCards } from "opengraph-cards-maker";
+import {
+  createCardsFromContentFiles,
+  generateOpenGraphCards,
+} from "@schalkneethling/opengraph-cards-maker";
 
 const cards = await createCardsFromContentFiles({
   contentDir: "src/content/posts",

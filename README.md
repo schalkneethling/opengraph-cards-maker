@@ -15,7 +15,7 @@ when you need to customize card fields, output paths, or themes.
 ## Install
 
 ```bash
-pnpm add opengraph-cards-maker
+pnpm add @schalkneethling/opengraph-cards-maker
 ```
 
 Playwright also needs a browser available in your environment:
@@ -39,7 +39,7 @@ og-cards install-browsers --ci
 ## JavaScript API
 
 ```js
-import { generateOpenGraphCards } from "opengraph-cards-maker";
+import { generateOpenGraphCards } from "@schalkneethling/opengraph-cards-maker";
 
 await generateOpenGraphCards({
   outputDir: "public/og",
@@ -90,7 +90,10 @@ You can also build cards directly from files with YAML frontmatter:
 
 ```js
 import path from "node:path";
-import { createCardsFromContentFiles, generateOpenGraphCards } from "opengraph-cards-maker";
+import {
+  createCardsFromContentFiles,
+  generateOpenGraphCards,
+} from "@schalkneethling/opengraph-cards-maker";
 
 const outputDir = path.resolve("public/og/posts");
 
