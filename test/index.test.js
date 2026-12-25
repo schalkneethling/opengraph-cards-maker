@@ -103,6 +103,18 @@ describe("card creation from content", () => {
     ]);
   });
 
+  it("passes the visual settings in frontmatter along for the visualizer", async () => {
+    const root = await makeTempDir();
+    await writeFile(
+      path.join(root, "post.md"),
+      "---\ntitle: Post\ndescription: Words\nvisual:\n  scene: scenes/post.js\n---\n",
+    );
+
+    const [card] = await createCardsFromContentFiles({ contentDir: root });
+
+    expect(card.visual).toEqual({ scene: "scenes/post.js" });
+  });
+
   it("uses ogCardText instead of frontmatter title and description", async () => {
     const root = await makeTempDir();
     await writeFile(

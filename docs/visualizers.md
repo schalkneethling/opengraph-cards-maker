@@ -80,9 +80,12 @@ You can also return `alt`. It is part of the result of `generateOpenGraphCards()
 in `og:image:alt`.
 
 Put settings that only make sense for one visualizer in the `visual` field of a card. The
-core passes it along without reading it.
+core passes it along without reading it. `createCardsFromContentFiles()` copies `visual` from
+frontmatter.
 
 [`examples/visualizers/poster.js`](../examples/visualizers/poster.js) is a complete example.
+[Papercraft](https://github.com/schalkneethling/opengraph-cards-maker/tree/main/packages/papercraft)
+is a published package that returns images and keeps them between builds.
 
 ## Publish a Visualizer
 

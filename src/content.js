@@ -75,6 +75,7 @@ function defaultCardFromFrontmatter({ file, frontmatter, contentDir, options }) 
     description: frontmatter.description,
     cardText,
     background: getFrontmatterBackground(frontmatter, options),
+    visual: frontmatter.visual,
     meta: options.getMeta ? options.getMeta({ file, frontmatter, contentDir }) : [],
   };
 }
