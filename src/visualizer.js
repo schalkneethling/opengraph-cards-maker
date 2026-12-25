@@ -49,15 +49,15 @@ export async function renderVisual(visualizer, context) {
 }
 
 async function importVisualizer(specifier, baseDir) {
-  const isFile = specifier.startsWith(".") || path.isAbsolute(specifier);
   // Packages are looked up from the project that owns the config, not from here.
-  const file = isFile
-    ? path.resolve(baseDir, specifier)
-    : createRequire(path.join(baseDir, "config.js")).resolve(specifier);
+  const require = createRequire(path.join(baseDir, "config.js"));
+  const isFile = specifier.startsWith(".") || path.isAbsolute(specifier);
+  const file = isFile ? path.resolve(baseDir, specifier) : require.resolve(specifier);
   const url = pathToFileURL(file);
 
   // Node.js keeps modules in memory. A new address after each edit lets the preview
-  // pick up changes.
+  // pick up changes. CommonJS files have a second cache that ignores the address.
+  delete require.cache[file];
   url.searchParams.set("changed", String((await fs.stat(file)).mtimeMs));
 
   return import(url.href);
@@ -81,11 +81,14 @@ export async function loadVisualizer(setting, baseDir) {
     });
   }
 
-  if (typeof visualizerModule.default !== "function") {
+  // A CommonJS file that sets exports.default arrives with its default one level deeper.
+  const factory = visualizerModule.default?.default ?? visualizerModule.default;
+
+  if (typeof factory !== "function") {
     throw new Error(`Visualizer "${specifier}" needs a default export that is a function.`);
   }
 
-  const visualizer = await visualizerModule.default(options);
+  const visualizer = await factory(options);
   assertVisualizer(visualizer);
   return visualizer;
 }

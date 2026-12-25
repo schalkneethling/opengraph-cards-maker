@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createServer } from "vite";
 import { readConfig } from "./config.js";
-import { launchChromium } from "./browser.js";
+import { createSharedBrowser } from "./browser.js";
 import { defaultCardSize, escapeHTML, plain, slugify } from "./index.js";
 import { assertVisualizer, renderVisual } from "./visualizer.js";
 
@@ -40,32 +40,34 @@ async function getPreviewCards(configPath) {
   const visualizer = config.visualizer ?? plain(config);
   assertVisualizer(visualizer);
 
-  let browserPromise;
-  const browser = () => (browserPromise ??= launchChromium(config.launchOptions));
+  const browser = createSharedBrowser(config.launchOptions);
   const renderedCards = [];
 
   try {
     for (const [index, card] of cards.entries()) {
+      const id = card.id ?? slugify(card.title);
+      const { title } = card;
+      const filename = getOutputFilename(card);
+      const outputPath = path.resolve(card.outputPath ?? path.join(outputDir, filename));
       const { html, image, alt } = await renderVisual(visualizer, {
         card,
         size,
-        deviceScaleFactor: 1,
+        deviceScaleFactor: config.deviceScaleFactor ?? 1,
         baseDir: config.baseDir,
-        browser,
+        browser: browser.open,
       });
-      const filename = getOutputFilename(card);
 
       renderedCards.push({
         index,
-        id: card.id ?? slugify(card.title),
-        title: card.title,
+        id,
+        title,
         filename,
-        outputPath: path.resolve(card.outputPath ?? path.join(outputDir, filename)),
+        outputPath,
         html: html ?? getImageDocument(image, alt, size),
       });
     }
   } finally {
-    await (await browserPromise)?.close();
+    await browser.close();
   }
 
   return {

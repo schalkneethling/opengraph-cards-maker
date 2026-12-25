@@ -1,9 +1,12 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readConfig } from "../src/config.js";
+import poster from "../examples/visualizers/poster.js";
 import { generateOpenGraphCards, plain } from "../src/index.js";
+import { startPreviewServer } from "../src/preview.js";
 
 // The smallest valid PNG header is enough, because the core never decodes images.
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -90,6 +93,84 @@ describe("visualizer contract", () => {
       generate({ name: "jpeg", render: () => ({ image: Buffer.from([0xff, 0xd8, 0xff]) }) }),
     ).rejects.toThrow('Visualizer "jpeg" must return PNG bytes for card "post".');
   });
+
+  it("accepts an image from a visualizer that recovers from a missing browser", async () => {
+    const results = await generate({
+      name: "fallback",
+      async render({ browser }) {
+        await browser().catch(() => {});
+        return { image: png };
+      },
+    });
+
+    expect(results).toHaveLength(1);
+  });
+
+  it("chooses the output file before the visualizer sees the card", async () => {
+    const [result] = await generate({
+      name: "renames",
+      render({ card }) {
+        card.id = "other";
+        card.outputPath = path.join(dir, "elsewhere.png");
+        return { image: png };
+      },
+    });
+
+    expect(result).toEqual({ id: "post", outputPath: path.join(dir, "out", "post.png") });
+  });
+
+  it("does not write PNG bytes to a file with another extension", async () => {
+    const cards = [{ id: "post", title: "Post", filename: "post.jpg" }];
+
+    await expect(
+      generate({ name: "image", render: () => ({ image: png }) }, { cards }),
+    ).rejects.toThrow('Visualizer "image" returned a PNG, so "post.jpg" must end in .png.');
+  });
+});
+
+describe("poster example", () => {
+  it("prefers the card text, as the plain visualizer does", () => {
+    const size = { width: 1200, height: 630 };
+    const { html, alt } = poster().render({ card: { cardText: "Only text" }, size });
+
+    expect(html).toContain("<span>Only</span> <span>text</span>");
+    expect(alt).toBe("Poster with the title Only text.");
+  });
+});
+
+describe("preview", () => {
+  it("renders with the scale factor of the config and survives a handled browser failure", async () => {
+    await writeFile(
+      path.join(dir, "scale.mjs"),
+      `export default () => ({
+        name: "scale",
+        async render({ deviceScaleFactor, browser }) {
+          await browser().catch(() => {});
+          return { html: "scale " + deviceScaleFactor };
+        },
+      });`,
+    );
+    const configPath = path.join(dir, "cards.config.json");
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        visualizer: "./scale.mjs",
+        deviceScaleFactor: 2,
+        launchOptions: { executablePath: "/no/browser/here" },
+        cards: [{ id: "a", title: "A" }],
+      }),
+    );
+    const server = await startPreviewServer(configPath, { port: 0 });
+
+    try {
+      const { port } = server.httpServer.address();
+      const response = await fetch(`http://127.0.0.1:${port}/__og-cards/preview-data`);
+
+      expect((await response.json()).cards?.[0].html).toBe("scale 2");
+    } finally {
+      await server.close();
+    }
+  });
 });
 
 describe("visualizers in a config file", () => {
@@ -125,6 +206,45 @@ describe("visualizers in a config file", () => {
     await writeFile(path.join(packageDir, "index.js"), source);
 
     expect((await read("my-visualizer")).visualizer.name).toBe("local-none");
+  });
+
+  it("loads a package that has separate import and require entries", async () => {
+    const packageDir = path.join(dir, "node_modules", "dual");
+    await mkdir(packageDir, { recursive: true });
+    await writeFile(
+      path.join(packageDir, "package.json"),
+      JSON.stringify({
+        name: "dual",
+        exports: { import: "./index.mjs", require: "./index.cjs", default: "./index.mjs" },
+      }),
+    );
+    await writeFile(path.join(packageDir, "index.mjs"), source);
+    await writeFile(
+      path.join(packageDir, "index.cjs"),
+      `exports.default = () => ({ name: "from-require", render() {} });`,
+    );
+
+    expect((await read("dual")).visualizer.name).toBe("from-require");
+  });
+
+  // This runs in its own process, because Vitest replaces the module cache under test.
+  it.each(["module.exports =", "export default"])("picks up edits to a file with %s", (start) => {
+    const file = start.startsWith("module") ? "mine.cjs" : "mine.mjs";
+    const script = `
+      import { utimesSync, writeFileSync } from "node:fs";
+      import { loadVisualizer } from ${JSON.stringify(new URL("../src/visualizer.js", import.meta.url).href)};
+
+      for (const [time, name] of ["before", "after"].entries()) {
+        writeFileSync("${file}", \`${start} () => ({ name: "\${name}", render() {} });\`);
+        utimesSync("${file}", time, time);
+        console.log((await loadVisualizer("./${file}", process.cwd())).name);
+      }`;
+    const output = execFileSync(process.execPath, ["--input-type=module", "--eval", script], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+
+    expect(output.trim().split("\n")).toEqual(["before", "after"]);
   });
 
   it("leaves the visualizer out when the config does not set one", async () => {

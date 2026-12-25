@@ -26,10 +26,12 @@ export default function poster({
   return {
     name: "poster",
     render({ card, size }) {
-      const words = card.title.split(/\s+/);
+      const title = card.cardText ?? card.title;
+      const description = card.cardText ? "" : card.description;
+      const words = title.split(/\s+/);
 
       return {
-        alt: `Poster with the title ${card.title}.`,
+        alt: `Poster with the title ${title}.`,
         html: `<!doctype html>
 <html lang="en">
   <head>
@@ -100,7 +102,7 @@ export default function poster({
   <body>
     <h1>${words.map((word) => `<span>${escapeHTML(word)}</span>`).join(" ")}</h1>
     <footer>
-      <p>${escapeHTML(card.description)}</p>
+      <p>${escapeHTML(description)}</p>
       ${card.eyebrow ? `<p class="site">${escapeHTML(card.eyebrow)}</p>` : ""}
     </footer>
   </body>

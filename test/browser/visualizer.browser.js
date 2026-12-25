@@ -51,6 +51,12 @@ describe("visualizers that return HTML", () => {
     expect(posterCard.result.alt).toBe("Poster with the title Shared First.");
   });
 
+  it("writes a JPEG when the file name asks for one", async () => {
+    const { png: jpeg } = await generate("jpeg", { cards: [{ ...cards[0], filename: "one.jpg" }] });
+
+    expect([...jpeg.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  });
+
   it("gives a visualizer the shared browser when it asks for one", async () => {
     const { png } = await generate("browser", {
       visualizer: {

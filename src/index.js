@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { launchChromium } from "./browser.js";
+import { createSharedBrowser } from "./browser.js";
 import { slugify } from "./slugify.js";
 import { defaultCardSize } from "./size.js";
 import { assertVisualizer, renderVisual } from "./visualizer.js";
@@ -54,41 +54,59 @@ export async function generateOpenGraphCards(options) {
 
   // The browser and the page open on first use. A visualizer that returns finished
   // images needs neither.
-  let browserPromise;
+  const browser = createSharedBrowser(options.launchOptions);
   let pagePromise;
-  const browser = () => (browserPromise ??= launchChromium(options.launchOptions));
   const getPage = () =>
-    (pagePromise ??= browser().then((instance) =>
-      instance.newPage({ viewport: size, deviceScaleFactor }),
-    ));
+    (pagePromise ??= browser
+      .open()
+      .then((instance) => instance.newPage({ viewport: size, deviceScaleFactor })));
   const results = [];
 
   try {
     for (const card of cards) {
+      // Read these first, so that a visualizer that changes the card cannot move the file.
+      const { id } = card;
+      const filename = card.filename ?? `${id ?? slugify(card.title)}.png`;
+      const outputPath = path.resolve(card.outputPath ?? path.join(outputDir, filename));
       const { html, image, alt } = await renderVisual(visualizer, {
         card,
         size,
         deviceScaleFactor,
         baseDir: options.baseDir ?? process.cwd(),
-        browser,
+        browser: browser.open,
       });
-      const filename = card.filename ?? `${card.id ?? slugify(card.title)}.png`;
-      const outputPath = path.resolve(card.outputPath ?? path.join(outputDir, filename));
-      const png = image ?? (await photograph(await getPage(), html, size));
 
-      await fs.mkdir(path.dirname(outputPath), { recursive: true });
-      await fs.writeFile(outputPath, png);
-      results.push({ id: card.id, outputPath, ...(alt === undefined ? {} : { alt }) });
+      if (image) {
+        await writeImage(image, outputPath, visualizer);
+      } else {
+        await photograph(await getPage(), html, size, outputPath);
+      }
+
+      results.push({ id, outputPath, ...(alt === undefined ? {} : { alt }) });
     }
   } finally {
-    await (await browserPromise)?.close();
+    await browser.close();
   }
 
   return results;
 }
 
-async function photograph(page, html, size) {
-  await page.setContent(html, { waitUntil: "load" });
+async function writeImage(image, outputPath, visualizer) {
+  if (path.extname(outputPath).toLowerCase() !== ".png") {
+    throw new Error(
+      `Visualizer "${visualizer.name}" returned a PNG, so "${path.basename(outputPath)}" must end in .png.`,
+    );
+  }
 
-  return page.screenshot({ clip: { x: 0, y: 0, width: size.width, height: size.height } });
+  await fs.mkdir(path.dirname(outputPath), { recursive: true });
+  await fs.writeFile(outputPath, image);
+}
+
+async function photograph(page, html, size, outputPath) {
+  await page.setContent(html, { waitUntil: "load" });
+  // Playwright creates the folder, and picks PNG or JPEG from the file extension.
+  await page.screenshot({
+    path: outputPath,
+    clip: { x: 0, y: 0, width: size.width, height: size.height },
+  });
 }

@@ -66,3 +66,17 @@ export async function launchChromium(launchOptions) {
     throw error;
   }
 }
+
+// One browser for a whole run. It opens on first use.
+export function createSharedBrowser(launchOptions) {
+  let launch;
+
+  return {
+    open: () => (launch ??= launchChromium(launchOptions)),
+    async close() {
+      // A failed launch leaves nothing to close. Whoever opened the browser saw the error.
+      const browser = await launch?.catch(() => undefined);
+      await browser?.close();
+    },
+  };
+}

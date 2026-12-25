@@ -41,6 +41,8 @@ A visualizer module exports a function that takes options and returns an object 
 `name` and a `render()` function:
 
 ```js
+import { escapeHTML } from "@schalkneethling/opengraph-cards-maker";
+
 export default function headline({ color = "rebeccapurple" } = {}) {
   return {
     name: "headline",
@@ -69,7 +71,8 @@ Escape card text before you put it in HTML. The package exports `escapeHTML()` f
 Return exactly one of these:
 
 - `html`: A complete document. The core opens it in Chromium and photographs it.
-- `image`: Finished PNG bytes, which are written as they are. Chromium is never opened
+- `image`: Finished PNG bytes, which are written as they are, so the file name must end in
+  `.png`. Chromium is never opened
   unless you call `browser()`.
 
 You can also return `alt`. It is part of the result of `generateOpenGraphCards()`, for use
