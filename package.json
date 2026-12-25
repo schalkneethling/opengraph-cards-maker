@@ -28,6 +28,7 @@
     "docs",
     "examples/cli/assets",
     "examples/cli/cards.config.json",
+    "examples/visualizers",
     "README.md",
     "LICENSE"
   ],
@@ -43,13 +44,15 @@
     "access": "public"
   },
   "scripts": {
-    "check": "node --check src/index.js && node --check src/cli.js && node --check src/config.js && node --check src/preview.js",
+    "check": "node --check src/index.js && node --check src/browser.js && node --check src/cli.js && node --check src/config.js && node --check src/content.js && node --check src/preview.js && node --check src/size.js && node --check src/slugify.js && node --check src/visualizer.js && node --check src/visualizers/plain.js",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "package:check": "pnpm run check && pnpm test && pnpm exec publint",
     "preview": "node src/cli.js preview examples/cli/cards.config.json",
     "sample": "node src/cli.js examples/cli/cards.config.json",
-    "test": "vitest run"
+    "sample:visualizer": "node src/cli.js examples/visualizers/cards.config.json",
+    "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.js"
   },
   "dependencies": {
     "playwright": "^1.60.0",

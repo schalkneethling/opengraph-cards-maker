@@ -29,6 +29,8 @@ await generateOpenGraphCards({
 - `theme`: Optional colors for the default template.
 - `templates`: Optional map of template render functions.
 - `createCard`: Optional function for adapting input objects before rendering.
+- `visualizer`: Optional [visualizer](visualizers.md) that decides what the cards look like.
+  Defaults to the plain one.
 - `allowHttpImages`: Allow `http://` image URLs. Defaults to `false`.
 
 ## Card Fields
@@ -56,6 +58,7 @@ await generateOpenGraphCards({
 - `support`: Optional list of compact support cells.
 - `template`: Optional key for `templates`.
 - `theme`: Optional card-level color overrides.
+- `visual`: Optional settings for the [visualizer](visualizers.md) in use.
 
 ## Theme
 

@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { loadVisualizer } from "./visualizer.js";
 
 function resolvePathIfRelative(value, baseDir) {
   if (!value || value.startsWith("data:") || value.startsWith("https://")) {
@@ -56,7 +57,11 @@ export async function readConfig(configPath) {
   const baseDir = path.dirname(absolutePath);
 
   return {
-    config: normalizeConfig(config, baseDir),
+    config: {
+      ...normalizeConfig(config, baseDir),
+      baseDir,
+      visualizer: config.visualizer && (await loadVisualizer(config.visualizer, baseDir)),
+    },
     absolutePath,
     baseDir,
   };

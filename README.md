@@ -188,6 +188,20 @@ The preview command starts a local Vite server, renders cards with the same
 template path used for generation, and shows a selector for multi-card configs.
 Edit the config in your editor and refresh the browser to inspect changes.
 
+## Visualizers
+
+A visualizer decides what a card looks like. The package ships with a plain one,
+which is the default, and you can plug in your own:
+
+```js
+import poster from "./visualizers/poster.js";
+
+await generateOpenGraphCards({ cards, visualizer: poster({ accent: "#0a7d5a" }) });
+```
+
+A visualizer can build HTML, call a model, or return a finished image. See
+[Visualizers](docs/visualizers.md). This feature is experimental.
+
 ## Custom Templates
 
 The default template is intentionally generic for the beta. For project-specific
@@ -291,6 +305,7 @@ pnpm run setup:playwright && pnpm run build
 ## General Documentation
 
 - [Data model](docs/data-model.md)
+- [Visualizers](docs/visualizers.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
 ## Publishing
