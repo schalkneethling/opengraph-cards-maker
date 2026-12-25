@@ -136,6 +136,12 @@ describe("poster example", () => {
     expect(html).toContain("<span>Only</span> <span>text</span>");
     expect(alt).toBe("Poster with the title Only text.");
   });
+
+  it("accepts a title that YAML reads as a number", () => {
+    const size = { width: 1200, height: 630 };
+
+    expect(poster().render({ card: { title: 1984 }, size }).html).toContain("<span>1984</span>");
+  });
 });
 
 describe("preview", () => {

@@ -103,6 +103,8 @@ async function writeImage(image, outputPath, visualizer) {
 }
 
 async function photograph(page, html, size, outputPath) {
+  // setContent() keeps the scripts of the previous card alive. A new page load does not.
+  await page.goto("about:blank");
   await page.setContent(html, { waitUntil: "load" });
   // Playwright creates the folder, and picks PNG or JPEG from the file extension.
   await page.screenshot({

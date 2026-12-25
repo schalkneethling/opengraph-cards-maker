@@ -125,14 +125,27 @@ export type VisualizerFactory<Options = Record<string, unknown>> = (
 
 export type PlainOptions = Pick<
   GenerateOpenGraphCardsOptions,
-  "allowHttpImages" | "brandSrc" | "createCard" | "fontSizes" | "template" | "templates" | "theme"
+  | "allowHttpImages"
+  | "brand"
+  | "brandSrc"
+  | "createCard"
+  | "fontSizes"
+  | "lang"
+  | "template"
+  | "templates"
+  | "theme"
 >;
 
 export interface GenerateOpenGraphCardsOptions {
   /** Decides what the cards look like. Defaults to `plain()`. Experimental. */
   visualizer?: Visualizer;
-  /** The folder that a visualizer resolves relative paths from. Defaults to the current one. */
+  /**
+   * The folder that a visualizer resolves relative paths from. Defaults to the current one.
+   * `plain()` does not use it, and always resolves from the current folder.
+   */
   baseDir?: string;
+  brand?: ImageSource;
+  lang?: string;
   outputDir?: string;
   cleanOutputDir?: boolean;
   width?: number;

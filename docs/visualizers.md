@@ -11,7 +11,7 @@ Visualizers are experimental, and the contract may change in a minor release.
 In JavaScript, pass the visualizer:
 
 ```js
-import { generateOpenGraphCards } from "opengraph-cards-maker";
+import { generateOpenGraphCards } from "@schalkneethling/opengraph-cards-maker";
 import poster from "./visualizers/poster.js";
 
 await generateOpenGraphCards({
@@ -30,7 +30,8 @@ In a JSON config, name a local file or an installed package. Add options with a 
 ```
 
 Local paths start at the folder of the config file, and packages are looked up from
-there too. The preview command uses the same setting.
+there too. The preview command uses the same setting. Reload the preview page to see
+edits to the visualizer file. For edits to files that it imports, restart the command.
 
 A visualizer is code that runs during your build, so only use ones that you trust.
 Only the options and the config file can choose one. Frontmatter cannot.
@@ -96,7 +97,11 @@ so the entry must export the same function.
 visualizer. You can keep passing them to `generateOpenGraphCards()`, or pass them to
 `plain()` directly. Other visualizers do not use them.
 
+The plain visualizer does not use `baseDir`. When you call it from code, it resolves
+relative image paths from the current folder.
+
 ## Visualizers That Call a Model
 
 The core does not save generated artwork yet, so a visualizer that calls a paid model
-calls it for every card in every build. Save the results yourself for now.
+calls it for every card in every build, and each time the preview page loads. Save the
+results yourself for now.

@@ -26,7 +26,7 @@ export default function poster({
   return {
     name: "poster",
     render({ card, size }) {
-      const title = card.cardText ?? card.title;
+      const title = String(card.cardText ?? card.title);
       const description = card.cardText ? "" : card.description;
       const words = title.split(/\s+/);
 

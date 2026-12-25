@@ -51,6 +51,20 @@ describe("visualizers that return HTML", () => {
     expect(posterCard.result.alt).toBe("Poster with the title Shared First.");
   });
 
+  it("gives each card a fresh document, so its scripts cannot clash with the last card", async () => {
+    const visualizer = {
+      name: "script",
+      render: ({ card }) => ({
+        html: `<h1>Not run</h1><script>const title = "${card.title}"; document.querySelector("h1").textContent = title;</script>`,
+      }),
+    };
+    const last = { id: "last", title: "Last" };
+    const alone = await generate("alone", { visualizer, cards: [last] });
+    await generate("both", { visualizer, cards: [{ id: "first", title: "First" }, last] });
+
+    expect((await readFile(path.join(dir, "both", "last.png"))).equals(alone.png)).toBe(true);
+  });
+
   it("writes a JPEG when the file name asks for one", async () => {
     const { png: jpeg } = await generate("jpeg", { cards: [{ ...cards[0], filename: "one.jpg" }] });
 

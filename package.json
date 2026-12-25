@@ -28,7 +28,8 @@
     "docs",
     "examples/cli/assets",
     "examples/cli/cards.config.json",
-    "examples/visualizers",
+    "examples/visualizers/cards.config.json",
+    "examples/visualizers/poster.js",
     "README.md",
     "LICENSE"
   ],
