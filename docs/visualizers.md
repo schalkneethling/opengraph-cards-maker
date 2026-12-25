@@ -87,7 +87,8 @@ core passes it along without reading it.
 
 Any package with a default export like the one above works. If its `package.json` uses
 export conditions, include `default`, because an `import` condition alone cannot be found
-from a JSON config.
+from a JSON config. If it also has a `require` condition, a JSON config loads that entry,
+so the entry must export the same function.
 
 ## The Plain Visualizer
 
