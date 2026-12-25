@@ -193,6 +193,7 @@ The helper:
 - Requires each generated card to have `title` and `description`, unless
   `ogCardText` provides a single card copy override.
 - Maps frontmatter `background.src` to the generated card's background image.
+- Copies frontmatter `visual`, the settings for the [visualizer](visualizers.md) in use.
 - Adds skipped file details to `cards.skipped`.
 
 Set `ogCardText` in frontmatter when the generated card should use copy that is

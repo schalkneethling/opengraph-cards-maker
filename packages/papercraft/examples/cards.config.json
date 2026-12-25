@@ -1,0 +1,13 @@
+{
+  "outputDir": "./out",
+  "visualizer": "../src/index.js",
+  "cards": [
+    {
+      "id": "shared-first",
+      "title": "Shared First",
+      "visual": {
+        "scene": "./shared-first.js"
+      }
+    }
+  ]
+}

@@ -205,6 +205,13 @@ await generateOpenGraphCards({ cards, visualizer: poster({ accent: "#0a7d5a" }) 
 A visualizer can build HTML, call a model, or return a finished image. See
 [Visualizers](docs/visualizers.md). This feature is experimental.
 
+One is ready to install. [Papercraft](packages/papercraft/README.md) draws a card as a
+small paper model that explains the idea of the page:
+
+![Papercraft scene titled Shared First, in which one strip of paper runs through three framed boxes.](https://raw.githubusercontent.com/schalkneethling/opengraph-cards-maker/main/.github/assets/shared-first.png)
+
+It is a separate package, so Three.js and its fonts are installed only if you use it.
+
 ## Custom Templates
 
 The default template is intentionally generic for the beta. For project-specific
@@ -313,12 +320,32 @@ pnpm run setup:playwright && pnpm run build
 
 ## Publishing
 
-Releases are published from GitHub Actions with npm trusted publishing. Before
-the first release, add this repository as a trusted publisher on npm using the
-`publish.yml` workflow, enable 2FA on npm and GitHub, and remove any legacy npm
-tokens from GitHub Actions secrets.
+Releases are published from GitHub Actions with npm trusted publishing, so no npm token
+is stored in GitHub. Enable 2FA on npm and GitHub, and remove any legacy npm tokens from
+GitHub Actions secrets.
 
-Validate the package locally before drafting a release:
+npm accepts a trusted publisher only for a package that already exists.
+[Fledgling](https://github.com/dmno-dev/fledgling) handles this for a new package: it
+publishes an empty `0.0.0` placeholder, then adds this repository as the trusted
+publisher. It reads the workflow and the environment from the `fledgling` block in
+`package.json`, and needs npm 11.15.0 or newer. Review the plan first, then apply it:
+
+```bash
+npm login
+pnpm exec fledgling add <package-name> --dry-run
+pnpm exec fledgling add <package-name> --yes
+npm trust list <package-name>
+```
+
+Do this no more than two days before the release, because a new trusted publisher expires
+if it has not published by then. The first real version must be a stable one, so that it
+replaces the placeholder as `latest`.
+
+One release publishes `opengraph-cards-maker` and `opengraph-cards-papercraft`. Give
+both `package.json` files the version of the release. If one package fails to publish, run
+the failed job again. It skips a version that is already on npm.
+
+Validate the packages locally before drafting a release:
 
 ```bash
 pnpm run package:check
