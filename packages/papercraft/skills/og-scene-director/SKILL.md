@@ -1,12 +1,12 @@
 ---
 name: og-scene-director
-description: Art direct a papercraft Open Graph card for a post. Use when asked for a scene card, a social card that explains the idea of an article, or a new scene file for opengraph-cards-maker.
+description: Art direct a papercraft Open Graph card for a post. Use when asked for a scene card, a social card that explains the idea of an article, or a new scene file for opengraph-cards-papercraft.
 ---
 
 # Scene director
 
 You turn a post into one physical scene that explains its idea. The scene is a
-JavaScript module that `opengraph-cards-maker` renders as a paper model.
+JavaScript module that `opengraph-cards-papercraft` renders as a paper model.
 
 The test for every decision is this: if the title were covered, would the picture
 still say what the post says? If it would only say "a post about CSS", keep
@@ -41,8 +41,8 @@ Recommend one, and wait for the person to choose.
 
 ## 3. Build the scene
 
-Read `docs/scenes.md` in the `opengraph-cards-maker` package for the kit, and
-`examples/scenes/shared-first.js` for a complete scene. Write a self-contained
+Read `README.md` in the `@schalkneethling/opengraph-cards-papercraft` package for the
+kit, and `examples/shared-first.js` for a complete scene. Write a self-contained
 module. It cannot import other files or use the network.
 
 Composition:
@@ -64,7 +64,8 @@ Facts:
 
 ## 4. Look at it and revise
 
-Create or update a card config whose `scene.src` points at the new scene, run
+Create or update a card config that uses the papercraft visualizer with `samples` set to
+`12`, and whose `visual.scene` points at the new scene. Run
 `og-cards preview ./cards.config.json`, and look at the picture. Then look at it again at
 about 400 pixels wide, because that is how most people will see it. Fix the first
 problem you find on this list and render again:
@@ -75,5 +76,5 @@ problem you find on this list and render again:
 4. Objects float or pass through each other where they should not.
 5. The scene is crowded on one side or empty on the other.
 
-Do at least one full round of revision. Then show the person the picture with the
+Do at least one full round of revision. Remove `samples` for the final picture. Then show the person the picture with the
 object table, and ask for their notes.

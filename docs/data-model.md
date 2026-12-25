@@ -29,9 +29,8 @@ await generateOpenGraphCards({
 - `theme`: Optional colors for the default template.
 - `templates`: Optional map of template render functions.
 - `createCard`: Optional function for adapting input objects before rendering.
-- `sceneSamples`: Lighting passes for each [scene card](scenes.md). Defaults to `64`.
-- `sceneCacheDir`: Where rendered scenes are kept between builds, or `false` for no cache.
-  Defaults to `node_modules/.cache/opengraph-cards-maker`.
+- `visualizer`: Optional [visualizer](visualizers.md) that decides what the cards look like.
+  Defaults to the plain one.
 - `allowHttpImages`: Allow `http://` image URLs. Defaults to `false`.
 
 ## Card Fields
@@ -55,11 +54,11 @@ await generateOpenGraphCards({
 - `fontSizes`: Optional card-level font-size overrides for the default template.
 - `meta`: Optional list of small metadata chips.
 - `outputPath`: Optional absolute or config-relative output path.
-- `scene.src`: Optional path to a local [scene file](scenes.md), used instead of a template.
 - `status`: Optional status box.
 - `support`: Optional list of compact support cells.
 - `template`: Optional key for `templates`.
 - `theme`: Optional card-level color overrides.
+- `visual`: Optional settings for the [visualizer](visualizers.md) in use.
 
 ## Theme
 
@@ -164,7 +163,10 @@ For static sites that store metadata in frontmatter, use
 
 ```js
 import path from "node:path";
-import { createCardsFromContentFiles, generateOpenGraphCards } from "opengraph-cards-maker";
+import {
+  createCardsFromContentFiles,
+  generateOpenGraphCards,
+} from "@schalkneethling/opengraph-cards-maker";
 
 const cards = await createCardsFromContentFiles({
   contentDir: "src/content/posts",
@@ -191,6 +193,7 @@ The helper:
 - Requires each generated card to have `title` and `description`, unless
   `ogCardText` provides a single card copy override.
 - Maps frontmatter `background.src` to the generated card's background image.
+- Copies frontmatter `visual`, the settings for the [visualizer](visualizers.md) in use.
 - Adds skipped file details to `cards.skipped`.
 
 Set `ogCardText` in frontmatter when the generated card should use copy that is

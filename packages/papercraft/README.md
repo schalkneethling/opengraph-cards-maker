@@ -1,30 +1,71 @@
-# Scene Cards
+# Papercraft for OpenGraph Cards Maker
 
-A scene card replaces the default template with a small paper model, built in code
-and photographed by the same Chromium that renders the other cards. Use one when a
-picture can explain the idea of a page better than its title and description can.
+A [visualizer](https://github.com/schalkneethling/opengraph-cards-maker/blob/main/docs/visualizers.md)
+that draws a card as a small paper model. You build the model in code, and the Chromium
+that renders your other cards photographs it. Use it when a picture can explain the idea
+of a page better than its title and description can.
 
-![Papercraft scene titled Shared First, in which one strip of paper runs through three framed boxes.](../.github/assets/shared-first.png)
+![Papercraft scene titled Shared First, in which one strip of paper runs through three framed boxes.](https://raw.githubusercontent.com/schalkneethling/opengraph-cards-maker/main/.github/assets/shared-first.png)
+
+This package is experimental, like the visualizers it builds on.
 
 ## Set Up
 
-Scenes need [Three.js](https://threejs.org/), which is an optional peer dependency:
-
 ```bash
-pnpm add -D three
+pnpm add -D @schalkneethling/opengraph-cards-maker @schalkneethling/opengraph-cards-papercraft
 ```
 
-Point a card at a scene file:
+Point a card at a scene file with `visual.scene`:
 
 ```js
+import { generateOpenGraphCards } from "@schalkneethling/opengraph-cards-maker";
+import papercraft from "@schalkneethling/opengraph-cards-papercraft";
+
 await generateOpenGraphCards({
   outputDir: "public/og",
-  cards: [{ id: "shared-first", title: "Shared First", scene: { src: "scenes/shared-first.js" } }],
+  visualizer: papercraft(),
+  cards: [
+    { id: "shared-first", title: "Shared First", visual: { scene: "scenes/shared-first.js" } },
+    { id: "about", title: "About", description: "This card has no scene." },
+  ],
 });
 ```
 
-In frontmatter, set `scene.src`. Paths follow the same rules as `background.src`.
-A scene draws its own title, so the other visual card fields have no effect.
+Or in a JSON config:
+
+```json
+{
+  "visualizer": "@schalkneethling/opengraph-cards-papercraft",
+  "cards": [
+    {
+      "id": "shared-first",
+      "title": "Shared First",
+      "visual": { "scene": "./scenes/shared-first.js" }
+    }
+  ]
+}
+```
+
+In frontmatter, set `visual.scene`. Relative paths start at the folder of a JSON config, or
+at `baseDir` when you call the generator from code. That is the current folder by default.
+
+A scene draws its own title, so the other card fields do not change the picture.
+
+## Options
+
+- `samples`: Lighting passes for each scene. Defaults to `64`.
+- `cacheDir`: Where rendered scenes are kept between builds, or `false` for no cache.
+  Defaults to `node_modules/.cache/opengraph-cards-papercraft`.
+- `fallback`: The visualizer that draws cards without a scene. Defaults to `plain()`.
+
+Pass your theme and other settings for the plain look to the fallback, because
+papercraft does not see them:
+
+```js
+import { plain } from "@schalkneethling/opengraph-cards-maker";
+
+papercraft({ fallback: plain({ theme: { accent: "#0a7d5a" } }) });
+```
 
 ## Write a Scene
 
@@ -60,18 +101,18 @@ card, `y` points up, and `z` points at the camera. The whole card is therefore a
 | `palette`, `random()`                         | The house colors, and a repeatable source of small variations.                                 |
 
 `kit.THREE` and `kit.scene` are available when the helpers are not enough.
-[`examples/scenes/shared-first.js`](../examples/scenes/shared-first.js) is a complete
+[`examples/shared-first.js`](examples/shared-first.js) is a complete
 scene.
 
 ## Render Time and Cache
 
 Each scene is the average of 64 lighting passes. That took about 45 seconds on a
-four-core machine without a GPU. Set `sceneSamples` to a lower number for faster
-drafts. The preview command uses 12.
+four-core machine without a GPU. Set `samples` to a lower number, such as `12`, for
+faster drafts.
 
-Rendered scenes are kept in `node_modules/.cache/opengraph-cards-maker` and are
+Rendered scenes are kept in `node_modules/.cache/opengraph-cards-papercraft` and are
 rendered again only when the scene, its size, the number of passes, or the renderer
-changes. To avoid rendering in CI, set `sceneCacheDir` to a folder that you commit.
+changes. The preview command and the build share them. To avoid rendering in CI, set `cacheDir` to a folder that you commit.
 Set it to `false` to turn the cache off.
 
 Different graphics hardware can produce very small differences in the picture.

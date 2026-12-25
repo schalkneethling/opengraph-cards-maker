@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { assertLocalScene } from "./scene.js";
+import { loadVisualizer } from "./visualizer.js";
 
 function resolvePathIfRelative(value, baseDir) {
   if (!value || value.startsWith("data:") || value.startsWith("https://")) {
@@ -12,15 +12,6 @@ function resolvePathIfRelative(value, baseDir) {
   }
 
   return path.resolve(baseDir, value);
-}
-
-function resolveScene(scene, baseDir) {
-  if (!scene) {
-    return undefined;
-  }
-
-  assertLocalScene(scene.src);
-  return { ...scene, src: path.resolve(baseDir, scene.src) };
 }
 
 export function normalizeConfig(config, baseDir) {
@@ -40,7 +31,6 @@ export function normalizeConfig(config, baseDir) {
           src: resolvePathIfRelative(card.background.src, baseDir),
         }
       : undefined,
-    scene: resolveScene(card.scene, baseDir),
     status: card.status
       ? {
           ...card.status,
@@ -57,9 +47,6 @@ export function normalizeConfig(config, baseDir) {
     ...config,
     outputDir,
     cleanOutputDir: config.cleanOutputDir,
-    sceneCacheDir: config.sceneCacheDir
-      ? path.resolve(baseDir, config.sceneCacheDir)
-      : config.sceneCacheDir,
     cards,
   };
 }
@@ -70,7 +57,11 @@ export async function readConfig(configPath) {
   const baseDir = path.dirname(absolutePath);
 
   return {
-    config: normalizeConfig(config, baseDir),
+    config: {
+      ...normalizeConfig(config, baseDir),
+      baseDir,
+      visualizer: config.visualizer && (await loadVisualizer(config.visualizer, baseDir)),
+    },
     absolutePath,
     baseDir,
   };

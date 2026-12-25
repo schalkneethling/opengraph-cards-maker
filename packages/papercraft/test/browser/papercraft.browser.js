@@ -3,7 +3,8 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { generateOpenGraphCards } from "../../src/index.js";
+import { generateOpenGraphCards } from "@schalkneethling/opengraph-cards-maker";
+import papercraft from "../../src/index.js";
 
 let dir;
 const launchOptions = process.env.OG_CARDS_CHROMIUM
@@ -18,16 +19,15 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-async function generate(source, options = {}) {
-  const src = path.join(dir, "scene.js");
-  await writeFile(src, source);
+async function generate(source, { cacheDir = "cache", ...options } = {}) {
+  await writeFile(path.join(dir, "scene.js"), source);
 
   return generateOpenGraphCards({
     outputDir: path.join(dir, "out"),
-    sceneCacheDir: path.join(dir, "cache"),
-    sceneSamples: 2,
+    baseDir: dir,
+    visualizer: papercraft({ samples: 2, cacheDir }),
     launchOptions,
-    cards: [{ id: "card", title: "Card", scene: { src } }],
+    cards: [{ id: "card", title: "Card", visual: { scene: "scene.js" } }],
     ...options,
   });
 }
@@ -51,9 +51,9 @@ describe("scene rendering", () => {
   });
 
   it("renders the same bytes twice without the cache", async () => {
-    const [first] = await generate(simpleScene, { sceneCacheDir: false });
+    const [first] = await generate(simpleScene, { cacheDir: false });
     const before = await readFile(first.outputPath);
-    const [second] = await generate(simpleScene, { sceneCacheDir: false });
+    const [second] = await generate(simpleScene, { cacheDir: false });
 
     expect((await readFile(second.outputPath)).equals(before)).toBe(true);
   });
@@ -61,12 +61,30 @@ describe("scene rendering", () => {
   it("reuses a cached render, including its alternative text", async () => {
     await generate(simpleScene);
     const cached = (await readdir(path.join(dir, "cache"))).find((name) => name.endsWith(".png"));
-    await writeFile(path.join(dir, "cache", cached), "from the cache");
+    const marked = Buffer.concat([
+      await readFile(path.join(dir, "cache", cached)),
+      Buffer.from("!"),
+    ]);
+    await writeFile(path.join(dir, "cache", cached), marked);
 
     const [result] = await generate(simpleScene);
 
-    expect(await readFile(result.outputPath, "utf8")).toBe("from the cache");
+    expect((await readFile(result.outputPath)).equals(marked)).toBe(true);
     expect(result.alt).toBe("One word cut from paper");
+  });
+
+  it("mixes scenes and plain cards in one run", async () => {
+    const results = await generate(simpleScene, {
+      cards: [
+        { id: "scene", title: "Scene", visual: { scene: "scene.js" } },
+        { id: "plain", title: "Plain", description: "Words" },
+      ],
+    });
+
+    expect(results.map(({ id, alt }) => [id, alt])).toEqual([
+      ["scene", "One word cut from paper"],
+      ["plain", undefined],
+    ]);
   });
 
   it("names the scene file when the scene throws", async () => {

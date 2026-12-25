@@ -2,16 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createServer } from "vite";
 import { readConfig } from "./config.js";
-import {
-  createCard,
-  escapeHTML,
-  defaultCardSize,
-  launchChromium,
-  renderCardDocument,
-  resolveCardImages,
-  slugify,
-} from "./index.js";
-import { renderSceneFile, withSceneLaunchOptions } from "./scene.js";
+import { createSharedBrowser } from "./browser.js";
+import { defaultCardSize, escapeHTML, plain, slugify } from "./index.js";
+import { assertVisualizer, renderVisual } from "./visualizer.js";
 
 const previewTemplate = readFileSync(new URL("./templates/preview.html", import.meta.url), "utf8");
 
@@ -25,32 +18,10 @@ function getOutputFilename(input) {
   return input.filename ?? `${input.id ?? slugify(input.title)}.png`;
 }
 
-// Fewer lighting passes than a real build, so that edits show up sooner.
-const previewSceneSamples = 12;
+function getImageDocument(image, alt, size) {
+  const source = `data:image/png;base64,${Buffer.from(image).toString("base64")}`;
 
-// Like Promise.all, but waits for every job before it rejects. Otherwise a job that
-// is still running could open a browser after the cleanup has already happened.
-export async function settleAll(jobs) {
-  const results = await Promise.allSettled(jobs);
-  const failure = results.find(({ status }) => status === "rejected");
-
-  if (failure) {
-    throw failure.reason;
-  }
-
-  return results.map(({ value }) => value);
-}
-
-async function getSceneHtml(card, config, size, getBrowser) {
-  const { png, alt } = await renderSceneFile({
-    src: card.scene.src,
-    size,
-    samples: previewSceneSamples,
-    cacheDir: config.sceneCacheDir,
-    getBrowser,
-  });
-
-  return `<!doctype html><html lang="en"><body style="margin: 0"><img src="data:image/png;base64,${png.toString("base64")}" alt="${escapeHTML(alt)}" width="${size.width}" height="${size.height}" style="display: block"></body></html>`;
+  return `<!doctype html><html lang="en"><body style="margin: 0"><img src="${source}" alt="${escapeHTML(alt)}" width="${size.width}" height="${size.height}" style="display: block"></body></html>`;
 }
 
 async function getPreviewCards(configPath) {
@@ -66,39 +37,42 @@ async function getPreviewCards(configPath) {
     throw new Error("Preview requires a non-empty cards array.");
   }
 
-  let browserPromise;
-  const getBrowser = () => {
-    browserPromise ??= launchChromium(withSceneLaunchOptions(config.launchOptions));
-    return browserPromise;
-  };
+  const visualizer = config.visualizer ?? plain(config);
+  assertVisualizer(visualizer);
 
-  const renderedCards = await settleAll(
-    cards.map(async (input, index) => {
-      const card = createCard(
+  const browser = createSharedBrowser(config.launchOptions);
+  const renderedCards = [];
+
+  try {
+    for (const [index, card] of cards.entries()) {
+      const id = card.id ?? slugify(card.title);
+      const { title } = card;
+      const filename = getOutputFilename(card);
+      const outputPath = path.resolve(card.outputPath ?? path.join(outputDir, filename));
+      const { html, image, alt } = await renderVisual(
+        visualizer,
         {
-          ...input,
-          template: input.template ?? config.template,
+          card,
+          size,
+          deviceScaleFactor: config.deviceScaleFactor ?? 1,
+          baseDir: config.baseDir,
+          browser: browser.open,
         },
-        config,
+        outputPath,
       );
-      const html = card.scene
-        ? await getSceneHtml(card, config, size, getBrowser)
-        : renderCardDocument(card, await resolveCardImages(card, config), size, config);
-      const filename = getOutputFilename(input);
-      const outputPath = path.resolve(input.outputPath ?? path.join(outputDir, filename));
 
-      return {
+      renderedCards.push({
         index,
-        id: input.id ?? slugify(input.title),
-        title: card.title,
+        id,
+        title,
         filename,
         outputPath,
-        html,
-      };
-    }),
-  ).finally(async () => {
-    await (await browserPromise)?.close();
-  });
+        html: image ? getImageDocument(image, alt, size) : html,
+      });
+    }
+  } finally {
+    await browser.close();
+  }
 
   return {
     configPath: absolutePath,

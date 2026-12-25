@@ -203,7 +203,12 @@
       <section class="stage">
         <div class="preview-wrap">
           <div class="frame" id="frame">
-            <iframe id="preview" title="Selected Open Graph card preview"></iframe>
+            <!-- The sandbox lets a card run its scripts without access to this page. -->
+            <iframe
+              id="preview"
+              title="Selected Open Graph card preview"
+              sandbox="allow-scripts"
+            ></iframe>
           </div>
           <div class="error" id="error" hidden></div>
         </div>

@@ -33,11 +33,6 @@ export interface ImageSource {
   [key: string]: unknown;
 }
 
-export interface SceneSource {
-  /** Path to a local JavaScript module. Scenes are code, so remote files are refused. */
-  src: string;
-}
-
 export interface MetaItem {
   label?: string;
   value?: string;
@@ -68,7 +63,6 @@ export interface CardInput {
   "content-align"?: ContentAlign;
   brand?: ImageSource;
   background?: ImageSource;
-  scene?: SceneSource;
   eyebrow?: string;
   siteName?: string;
   title?: string;
@@ -78,6 +72,8 @@ export interface CardInput {
   meta?: MetaItem[];
   status?: Status;
   support?: SupportItem[];
+  /** Settings for the visualizer in use. The core passes them along without reading them. */
+  visual?: unknown;
   [key: string]: unknown;
 }
 
@@ -102,7 +98,54 @@ export interface TemplateContext {
 
 export type TemplateRenderer = (context: TemplateContext) => string;
 
+export interface VisualizerContext {
+  card: CardInput;
+  size: CardSize;
+  deviceScaleFactor: number;
+  /** The folder that relative paths in the card start from. */
+  baseDir: string;
+  /** Opens the shared Chromium on the first call. Close your pages, not the browser. */
+  browser: () => Promise<import("playwright").Browser>;
+}
+
+/** Return `html` to have the core photograph it, or `image` as finished PNG bytes. */
+export type VisualizerOutput =
+  | { html: string; image?: undefined; alt?: string }
+  | { image: Uint8Array; html?: undefined; alt?: string };
+
+export interface Visualizer {
+  name: string;
+  render: (context: VisualizerContext) => VisualizerOutput | Promise<VisualizerOutput>;
+}
+
+/** The default export of a visualizer module. */
+export type VisualizerFactory<Options = Record<string, unknown>> = (
+  options?: Options,
+) => Visualizer | Promise<Visualizer>;
+
+export type PlainOptions = Pick<
+  GenerateOpenGraphCardsOptions,
+  | "allowHttpImages"
+  | "brand"
+  | "brandSrc"
+  | "createCard"
+  | "fontSizes"
+  | "lang"
+  | "template"
+  | "templates"
+  | "theme"
+>;
+
 export interface GenerateOpenGraphCardsOptions {
+  /** Decides what the cards look like. Defaults to `plain()`. Experimental. */
+  visualizer?: Visualizer;
+  /**
+   * The folder that a visualizer resolves relative paths from. Defaults to the current one.
+   * `plain()` does not use it, and always resolves from the current folder.
+   */
+  baseDir?: string;
+  brand?: ImageSource;
+  lang?: string;
   outputDir?: string;
   cleanOutputDir?: boolean;
   width?: number;
@@ -116,10 +159,6 @@ export interface GenerateOpenGraphCardsOptions {
   createCard?: (input: CardInput) => Card;
   allowHttpImages?: boolean;
   launchOptions?: import("playwright").LaunchOptions;
-  /** Lighting passes for each scene. More passes give smoother shadows. Defaults to 64. */
-  sceneSamples?: number;
-  /** Where rendered scenes are kept between builds. Set to `false` to turn it off. */
-  sceneCacheDir?: string | false;
   cards?: CardInput[];
   items?: CardInput[];
 }
@@ -127,7 +166,7 @@ export interface GenerateOpenGraphCardsOptions {
 export interface GenerateOpenGraphCardResult {
   id?: string;
   outputPath: string;
-  /** Alternative text exported by a scene, for `og:image:alt`. */
+  /** Alternative text from the visualizer, for `og:image:alt`. */
   alt?: string;
 }
 
@@ -175,9 +214,6 @@ export const playwrightChromiumCiInstallCommand: string;
 
 export function createMissingChromiumError(cause: unknown): Error;
 export function isMissingChromiumError(error: unknown): boolean;
-export function launchChromium(
-  launchOptions?: import("playwright").LaunchOptions,
-): Promise<import("playwright").Browser>;
 export function escapeHTML(value?: unknown): string;
 export function slugify(value?: unknown): string;
 export function parseFrontmatter(source: string): Record<string, unknown> | null;
@@ -204,6 +240,7 @@ export function createCard(
   input: CardInput,
   options: Pick<GenerateOpenGraphCardsOptions, "createCard">,
 ): Card;
+export function plain(options?: PlainOptions): Visualizer;
 export function generateOpenGraphCards(
   options: GenerateOpenGraphCardsOptions,
 ): Promise<GenerateOpenGraphCardResult[]>;

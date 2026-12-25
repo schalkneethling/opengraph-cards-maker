@@ -5,13 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const kitDir = fileURLToPath(new URL("./scene/", import.meta.url));
+const kitDir = fileURLToPath(new URL("./kit/", import.meta.url));
 // Scenes run on a made-up origin. Every request is answered from disk or refused.
-const sceneOrigin = "https://og-cards.localhost";
-const softwareWebGLArgument = "--enable-unsafe-swiftshader";
-
-export const defaultSceneSamples = 64;
-export const defaultSceneCacheDir = "node_modules/.cache/opengraph-cards-maker";
+const sceneOrigin = "https://papercraft.localhost";
+const threeDir = path.dirname(require.resolve("three"));
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -43,19 +40,9 @@ const pageHtml = `<!doctype html>
   </head>
 </html>`;
 
-function resolveThreeDir() {
-  try {
-    return path.dirname(require.resolve("three"));
-  } catch (error) {
-    throw new Error("Scene cards need three. Install it with: pnpm add -D three", {
-      cause: error,
-    });
-  }
-}
-
-export function assertLocalScene(src) {
-  if (typeof src !== "string" || !src.trim() || /^[a-z][a-z\d+.-]+:/i.test(src)) {
-    throw new Error(`Scene must be a local file: ${src}`);
+export function assertLocalScene(scene) {
+  if (typeof scene !== "string" || !scene.trim() || /^[a-z][a-z\d+.-]+:/i.test(scene)) {
+    throw new Error(`Scene must be a local file: ${JSON.stringify(scene)}`);
   }
 }
 
@@ -80,14 +67,7 @@ export function resolveSceneRequest(pathname, scenePath) {
     return null;
   }
 
-  return path.join(directory === "kit" ? kitDir : resolveThreeDir(), file);
-}
-
-export function withSceneLaunchOptions(launchOptions = {}) {
-  return {
-    ...launchOptions,
-    args: [...(launchOptions.args ?? []), softwareWebGLArgument],
-  };
+  return path.join(directory === "kit" ? kitDir : threeDir, file);
 }
 
 // Every file that shapes the picture, apart from Three.js, which counts by version.
@@ -101,10 +81,7 @@ export function getRendererFingerprintFiles() {
 
 async function getRendererFingerprint() {
   const hash = createHash("sha256");
-  const threePackage = await fs.readFile(
-    path.join(resolveThreeDir(), "..", "package.json"),
-    "utf8",
-  );
+  const threePackage = await fs.readFile(path.join(threeDir, "..", "package.json"), "utf8");
   hash.update(JSON.parse(threePackage).version);
 
   for (const file of getRendererFingerprintFiles()) {
@@ -127,12 +104,12 @@ export async function getSceneCacheKey({ source, size, deviceScaleFactor, sample
 
 async function readCache(cacheDir, key) {
   try {
-    const [png, meta] = await Promise.all([
+    const [image, meta] = await Promise.all([
       fs.readFile(path.join(cacheDir, `${key}.png`)),
       fs.readFile(path.join(cacheDir, `${key}.json`), "utf8"),
     ]);
 
-    return { png, alt: JSON.parse(meta).alt };
+    return { image, alt: JSON.parse(meta).alt };
   } catch (error) {
     if (error.code === "ENOENT") {
       return null;
@@ -142,9 +119,9 @@ async function readCache(cacheDir, key) {
   }
 }
 
-async function writeCache(cacheDir, key, { png, alt }) {
+async function writeCache(cacheDir, key, { image, alt }) {
   await fs.mkdir(cacheDir, { recursive: true });
-  await fs.writeFile(path.join(cacheDir, `${key}.png`), png);
+  await fs.writeFile(path.join(cacheDir, `${key}.png`), image);
   await fs.writeFile(path.join(cacheDir, `${key}.json`), JSON.stringify({ alt }));
 }
 
@@ -186,7 +163,7 @@ async function renderInBrowser(browser, scenePath, options) {
       options,
     );
 
-    return { png: Buffer.from(image.slice(image.indexOf(",") + 1), "base64"), alt };
+    return { image: Buffer.from(image.slice(image.indexOf(",") + 1), "base64"), alt };
   } catch (error) {
     throw new Error(`Could not render scene ${scenePath}: ${error.message}`, { cause: error });
   } finally {
@@ -195,22 +172,19 @@ async function renderInBrowser(browser, scenePath, options) {
 }
 
 // Renders a scene file to PNG, or returns the stored picture when nothing that
-// affects it has changed. `getBrowser` is only called when a render is needed.
+// affects it has changed. `browser` is only called when a render is needed.
 export async function renderSceneFile({
-  src,
+  scene,
   size,
-  deviceScaleFactor = 1,
-  samples = defaultSceneSamples,
-  cacheDir = defaultSceneCacheDir,
-  getBrowser,
+  deviceScaleFactor,
+  samples,
+  baseDir,
+  cacheDir,
+  browser,
 }) {
-  assertLocalScene(src);
+  assertLocalScene(scene);
 
-  if (!Number.isInteger(samples) || samples < 1) {
-    throw new Error(`sceneSamples must be a whole number above zero: ${samples}`);
-  }
-
-  const scenePath = path.resolve(src);
+  const scenePath = path.resolve(baseDir, scene);
   const source = await fs.readFile(scenePath, "utf8");
   const settings = { size, deviceScaleFactor, samples };
   const key = cacheDir ? await getSceneCacheKey({ source, ...settings }) : null;
@@ -220,7 +194,7 @@ export async function renderSceneFile({
     return cached;
   }
 
-  const rendered = await renderInBrowser(await getBrowser(), scenePath, settings);
+  const rendered = await renderInBrowser(await browser(), scenePath, settings);
 
   if (key) {
     await writeCache(cacheDir, key, rendered);
