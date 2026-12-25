@@ -21,7 +21,7 @@ export function assertVisualizer(visualizer) {
   }
 }
 
-export async function renderVisual(visualizer, context) {
+export async function renderVisual(visualizer, context, outputPath) {
   const output = (await visualizer.render(context)) ?? {};
   const cardName = context.card.id ?? context.card.title;
   const hasHtml = typeof output.html === "string" && output.html !== "";
@@ -43,6 +43,12 @@ export async function renderVisual(visualizer, context) {
         `Visualizer "${visualizer.name}" must return PNG bytes for card "${cardName}".`,
       );
     }
+
+    if (path.extname(outputPath).toLowerCase() !== ".png") {
+      throw new Error(
+        `Visualizer "${visualizer.name}" returned a PNG, so "${path.basename(outputPath)}" must end in .png.`,
+      );
+    }
   }
 
   return output;
@@ -56,8 +62,9 @@ async function importVisualizer(specifier, baseDir) {
   const url = pathToFileURL(file);
 
   // Node.js keeps modules in memory. A new address after each edit lets the preview
-  // pick up changes. CommonJS files have a second cache that ignores the address.
-  delete require.cache[file];
+  // pick up changes. CommonJS files have a second cache that ignores the address
+  // and uses the real path.
+  delete require.cache[await fs.realpath(file)];
   url.searchParams.set("changed", String((await fs.stat(file)).mtimeMs));
 
   return import(url.href);

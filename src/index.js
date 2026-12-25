@@ -68,16 +68,20 @@ export async function generateOpenGraphCards(options) {
       const { id } = card;
       const filename = card.filename ?? `${id ?? slugify(card.title)}.png`;
       const outputPath = path.resolve(card.outputPath ?? path.join(outputDir, filename));
-      const { html, image, alt } = await renderVisual(visualizer, {
-        card,
-        size,
-        deviceScaleFactor,
-        baseDir: options.baseDir ?? process.cwd(),
-        browser: browser.open,
-      });
+      const { html, image, alt } = await renderVisual(
+        visualizer,
+        {
+          card,
+          size,
+          deviceScaleFactor,
+          baseDir: options.baseDir ?? process.cwd(),
+          browser: browser.open,
+        },
+        outputPath,
+      );
 
       if (image) {
-        await writeImage(image, outputPath, visualizer);
+        await writeImage(image, outputPath);
       } else {
         await photograph(await getPage(), html, size, outputPath);
       }
@@ -91,13 +95,7 @@ export async function generateOpenGraphCards(options) {
   return results;
 }
 
-async function writeImage(image, outputPath, visualizer) {
-  if (path.extname(outputPath).toLowerCase() !== ".png") {
-    throw new Error(
-      `Visualizer "${visualizer.name}" returned a PNG, so "${path.basename(outputPath)}" must end in .png.`,
-    );
-  }
-
+async function writeImage(image, outputPath) {
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.writeFile(outputPath, image);
 }

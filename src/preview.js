@@ -49,13 +49,17 @@ async function getPreviewCards(configPath) {
       const { title } = card;
       const filename = getOutputFilename(card);
       const outputPath = path.resolve(card.outputPath ?? path.join(outputDir, filename));
-      const { html, image, alt } = await renderVisual(visualizer, {
-        card,
-        size,
-        deviceScaleFactor: config.deviceScaleFactor ?? 1,
-        baseDir: config.baseDir,
-        browser: browser.open,
-      });
+      const { html, image, alt } = await renderVisual(
+        visualizer,
+        {
+          card,
+          size,
+          deviceScaleFactor: config.deviceScaleFactor ?? 1,
+          baseDir: config.baseDir,
+          browser: browser.open,
+        },
+        outputPath,
+      );
 
       renderedCards.push({
         index,
@@ -63,7 +67,7 @@ async function getPreviewCards(configPath) {
         title,
         filename,
         outputPath,
-        html: html ?? getImageDocument(image, alt, size),
+        html: image ? getImageDocument(image, alt, size) : html,
       });
     }
   } finally {

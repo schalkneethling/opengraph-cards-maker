@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -145,6 +145,38 @@ describe("poster example", () => {
 });
 
 describe("preview", () => {
+  async function previewImage(card) {
+    await writeFile(
+      path.join(dir, "image.mjs"),
+      `export default () => ({
+        name: "image",
+        render: () => ({ html: "", image: Buffer.from("${png.toString("base64")}", "base64") }),
+      });`,
+    );
+    const configPath = path.join(dir, "cards.config.json");
+    await writeFile(configPath, JSON.stringify({ visualizer: "./image.mjs", cards: [card] }));
+    const server = await startPreviewServer(configPath, { port: 0 });
+
+    try {
+      const { port } = server.httpServer.address();
+      return await (await fetch(`http://127.0.0.1:${port}/__og-cards/preview-data`)).json();
+    } finally {
+      await server.close();
+    }
+  }
+
+  it("shows the image even when the visualizer also returns empty html", async () => {
+    const data = await previewImage({ id: "a", title: "A" });
+
+    expect(data.cards[0].html).toContain("data:image/png;base64,");
+  });
+
+  it("rejects the same file names as generation does", async () => {
+    const data = await previewImage({ id: "a", title: "A", outputPath: "out/a.jpg" });
+
+    expect(data.error).toBe('Visualizer "image" returned a PNG, so "a.jpg" must end in .png.');
+  });
+
   it("renders with the scale factor of the config and survives a handled browser failure", async () => {
     await writeFile(
       path.join(dir, "scale.mjs"),
@@ -234,8 +266,15 @@ describe("visualizers in a config file", () => {
   });
 
   // This runs in its own process, because Vitest replaces the module cache under test.
-  it.each(["module.exports =", "export default"])("picks up edits to a file with %s", (start) => {
-    const file = start.startsWith("module") ? "mine.cjs" : "mine.mjs";
+  it.each([
+    ["an ES module", "export default", "mine.mjs", "mine.mjs"],
+    ["a CommonJS file", "module.exports =", "mine.cjs", "mine.cjs"],
+    ["a symlinked CommonJS file", "module.exports =", "mine.cjs", "link.cjs"],
+  ])("picks up edits to %s", async (_, start, file, entry) => {
+    if (entry !== file) {
+      await symlink(path.join(dir, file), path.join(dir, entry));
+    }
+
     const script = `
       import { utimesSync, writeFileSync } from "node:fs";
       import { loadVisualizer } from ${JSON.stringify(new URL("../src/visualizer.js", import.meta.url).href)};
@@ -243,7 +282,7 @@ describe("visualizers in a config file", () => {
       for (const [time, name] of ["before", "after"].entries()) {
         writeFileSync("${file}", \`${start} () => ({ name: "\${name}", render() {} });\`);
         utimesSync("${file}", time, time);
-        console.log((await loadVisualizer("./${file}", process.cwd())).name);
+        console.log((await loadVisualizer("./${entry}", process.cwd())).name);
       }`;
     const output = execFileSync(process.execPath, ["--input-type=module", "--eval", script], {
       cwd: dir,
