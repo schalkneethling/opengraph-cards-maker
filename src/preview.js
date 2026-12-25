@@ -2,13 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createServer } from "vite";
 import { readConfig } from "./config.js";
-import {
-  createCard,
-  defaultCardSize,
-  renderCardDocument,
-  resolveCardImages,
-  slugify,
-} from "./index.js";
+import { createSharedBrowser } from "./browser.js";
+import { defaultCardSize, escapeHTML, plain, slugify } from "./index.js";
+import { assertVisualizer, renderVisual } from "./visualizer.js";
 
 const previewTemplate = readFileSync(new URL("./templates/preview.html", import.meta.url), "utf8");
 
@@ -20,6 +16,12 @@ function send(res, statusCode, contentType, body) {
 
 function getOutputFilename(input) {
   return input.filename ?? `${input.id ?? slugify(input.title)}.png`;
+}
+
+function getImageDocument(image, alt, size) {
+  const source = `data:image/png;base64,${Buffer.from(image).toString("base64")}`;
+
+  return `<!doctype html><html lang="en"><body style="margin: 0"><img src="${source}" alt="${escapeHTML(alt)}" width="${size.width}" height="${size.height}" style="display: block"></body></html>`;
 }
 
 async function getPreviewCards(configPath) {
@@ -35,30 +37,42 @@ async function getPreviewCards(configPath) {
     throw new Error("Preview requires a non-empty cards array.");
   }
 
-  const renderedCards = await Promise.all(
-    cards.map(async (input, index) => {
-      const card = createCard(
-        {
-          ...input,
-          template: input.template ?? config.template,
-        },
-        config,
-      );
-      const images = await resolveCardImages(card, config);
-      const html = renderCardDocument(card, images, size, config);
-      const filename = getOutputFilename(input);
-      const outputPath = path.resolve(input.outputPath ?? path.join(outputDir, filename));
+  const visualizer = config.visualizer ?? plain(config);
+  assertVisualizer(visualizer);
 
-      return {
+  const browser = createSharedBrowser(config.launchOptions);
+  const renderedCards = [];
+
+  try {
+    for (const [index, card] of cards.entries()) {
+      const id = card.id ?? slugify(card.title);
+      const { title } = card;
+      const filename = getOutputFilename(card);
+      const outputPath = path.resolve(card.outputPath ?? path.join(outputDir, filename));
+      const { html, image, alt } = await renderVisual(
+        visualizer,
+        {
+          card,
+          size,
+          deviceScaleFactor: config.deviceScaleFactor ?? 1,
+          baseDir: config.baseDir,
+          browser: browser.open,
+        },
+        outputPath,
+      );
+
+      renderedCards.push({
         index,
-        id: input.id ?? slugify(input.title),
-        title: card.title,
+        id,
+        title,
         filename,
         outputPath,
-        html,
-      };
-    }),
-  );
+        html: image ? getImageDocument(image, alt, size) : html,
+      });
+    }
+  } finally {
+    await browser.close();
+  }
 
   return {
     configPath: absolutePath,

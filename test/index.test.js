@@ -38,6 +38,8 @@ describe("content helpers", () => {
 
   it("slugifies titles into stable filenames", () => {
     expect(slugify("  Ship: Open Graph Cards!  ")).toBe("ship-open-graph-cards");
+    expect(slugify("---Ship -- it---")).toBe("ship-it");
+    expect(slugify("-".repeat(50))).toBe("");
   });
 
   it("parses YAML frontmatter and ignores files without it", () => {

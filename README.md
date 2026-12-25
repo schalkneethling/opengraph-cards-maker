@@ -15,7 +15,7 @@ when you need to customize card fields, output paths, or themes.
 ## Install
 
 ```bash
-pnpm add opengraph-cards-maker
+pnpm add @schalkneethling/opengraph-cards-maker
 ```
 
 Playwright also needs a browser available in your environment:
@@ -39,7 +39,7 @@ og-cards install-browsers --ci
 ## JavaScript API
 
 ```js
-import { generateOpenGraphCards } from "opengraph-cards-maker";
+import { generateOpenGraphCards } from "@schalkneethling/opengraph-cards-maker";
 
 await generateOpenGraphCards({
   outputDir: "public/og",
@@ -90,7 +90,10 @@ You can also build cards directly from files with YAML frontmatter:
 
 ```js
 import path from "node:path";
-import { createCardsFromContentFiles, generateOpenGraphCards } from "opengraph-cards-maker";
+import {
+  createCardsFromContentFiles,
+  generateOpenGraphCards,
+} from "@schalkneethling/opengraph-cards-maker";
 
 const outputDir = path.resolve("public/og/posts");
 
@@ -187,6 +190,20 @@ og-cards preview ./cards.config.json
 The preview command starts a local Vite server, renders cards with the same
 template path used for generation, and shows a selector for multi-card configs.
 Edit the config in your editor and refresh the browser to inspect changes.
+
+## Visualizers
+
+A visualizer decides what a card looks like. The package ships with a plain one,
+which is the default, and you can plug in your own:
+
+```js
+import poster from "./visualizers/poster.js";
+
+await generateOpenGraphCards({ cards, visualizer: poster({ accent: "#0a7d5a" }) });
+```
+
+A visualizer can build HTML, call a model, or return a finished image. See
+[Visualizers](docs/visualizers.md). This feature is experimental.
 
 ## Custom Templates
 
@@ -291,6 +308,7 @@ pnpm run setup:playwright && pnpm run build
 ## General Documentation
 
 - [Data model](docs/data-model.md)
+- [Visualizers](docs/visualizers.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
 ## Publishing

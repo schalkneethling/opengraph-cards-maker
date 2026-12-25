@@ -1,0 +1,12 @@
+{
+  "outputDir": "./out",
+  "visualizer": ["./poster.js", { "accent": "#ff4b1f" }],
+  "cards": [
+    {
+      "id": "shared-first",
+      "eyebrow": "example.com",
+      "title": "Shared First",
+      "description": "Write the styles every width shares once. Keep the rest inside bounded media queries."
+    }
+  ]
+}

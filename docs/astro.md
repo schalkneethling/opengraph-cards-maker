@@ -11,7 +11,7 @@ This keeps Open Graph images static and deploy-friendly.
 ## Install
 
 ```bash
-pnpm add -D opengraph-cards-maker
+pnpm add -D @schalkneethling/opengraph-cards-maker
 pnpm exec playwright install chromium
 ```
 
@@ -97,7 +97,10 @@ This package includes a content helper for the common case:
 
 ```js
 import path from "node:path";
-import { createCardsFromContentFiles, generateOpenGraphCards } from "opengraph-cards-maker";
+import {
+  createCardsFromContentFiles,
+  generateOpenGraphCards,
+} from "@schalkneethling/opengraph-cards-maker";
 
 const outputDir = path.resolve("public/og/posts");
 
