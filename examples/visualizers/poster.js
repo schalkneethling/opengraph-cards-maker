@@ -1,4 +1,5 @@
-// An example visualizer: a typographic poster made with HTML and CSS.
+// An example visualizer: a typographic poster made with HTML and CSS. It is kept small, to
+// show the contract. To use a poster on a site, install @schalkneethling/opengraph-cards-poster.
 
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"]/g, (character) => `&#${character.codePointAt(0)};`);
