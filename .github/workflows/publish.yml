@@ -71,6 +71,7 @@ jobs:
         run: |
           pnpm pack --pack-destination package
           pnpm --dir packages/papercraft pack --pack-destination "$PWD/package"
+          pnpm --dir packages/poster pack --pack-destination "$PWD/package"
 
       - name: Upload package tarballs
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -110,8 +111,8 @@ jobs:
 
       - name: Publish to npm
         run: |
-          # Papercraft depends on the core, so the core goes first.
-          for name in opengraph-cards-maker opengraph-cards-papercraft; do
+          # The visualizers depend on the core, so the core goes first.
+          for name in opengraph-cards-maker opengraph-cards-papercraft opengraph-cards-poster; do
             tarball="$(find package -type f -name "schalkneethling-$name-*.tgz" -print -quit)"
 
             if [ -z "$tarball" ]; then

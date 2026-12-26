@@ -1,0 +1,53 @@
+{
+  "name": "@schalkneethling/opengraph-cards-poster",
+  "version": "0.4.2",
+  "description": "A typographic poster visualizer for opengraph-cards-maker. The title fills the card.",
+  "keywords": [
+    "open-graph",
+    "opengraph",
+    "opengraph-cards-visualizer",
+    "poster",
+    "social-images",
+    "typography"
+  ],
+  "homepage": "https://github.com/schalkneethling/opengraph-cards-maker/tree/main/packages/poster#readme",
+  "bugs": {
+    "url": "https://github.com/schalkneethling/opengraph-cards-maker/issues"
+  },
+  "license": "MIT",
+  "author": "Schalk Neethling",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/schalkneethling/opengraph-cards-maker.git",
+    "directory": "packages/poster"
+  },
+  "files": [
+    "src",
+    "examples/cards.config.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2"
+  },
+  "devDependencies": {
+    "@schalkneethling/opengraph-cards-maker": "workspace:*"
+  },
+  "peerDependencies": {
+    "@schalkneethling/opengraph-cards-maker": "^0.4.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

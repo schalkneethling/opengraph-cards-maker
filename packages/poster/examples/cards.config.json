@@ -1,0 +1,18 @@
+{
+  "outputDir": "./out",
+  "visualizer": "../src/index.js",
+  "cards": [
+    {
+      "id": "shared-first",
+      "eyebrow": "schalkneethling.com",
+      "title": "Shared First",
+      "description": "Write the styles every width shares once. Keep the rest inside bounded media queries."
+    },
+    {
+      "id": "invoker-commands",
+      "eyebrow": "schalkneethling.com",
+      "title": "Opening and Closing Dialogs Without JavaScript Using HTML Invoker Commands",
+      "description": "Two attributes on a button replace the click handler."
+    }
+  ]
+}

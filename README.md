@@ -197,7 +197,7 @@ A visualizer decides what a card looks like. The package ships with a plain one,
 which is the default, and you can plug in your own:
 
 ```js
-import poster from "./visualizers/poster.js";
+import poster from "@schalkneethling/opengraph-cards-poster";
 
 await generateOpenGraphCards({ cards, visualizer: poster({ accent: "#0a7d5a" }) });
 ```
@@ -205,12 +205,17 @@ await generateOpenGraphCards({ cards, visualizer: poster({ accent: "#0a7d5a" }) 
 A visualizer can build HTML, call a model, or return a finished image. See
 [Visualizers](docs/visualizers.md). This feature is experimental.
 
-One is ready to install. [Papercraft](packages/papercraft/README.md) draws a card as a
-small paper model that explains the idea of the page:
+Two are ready to install. [Poster](packages/poster/README.md) sets the title as large as the
+card allows:
+
+![Poster card with the title Shared First in very large black type on cream, and a pattern of orange dots on the right.](https://raw.githubusercontent.com/schalkneethling/opengraph-cards-maker/main/.github/assets/shared-first-poster.png)
+
+[Papercraft](packages/papercraft/README.md) draws a card as a small paper model that explains
+the idea of the page:
 
 ![Papercraft scene titled Shared First, in which one strip of paper runs through three framed boxes.](https://raw.githubusercontent.com/schalkneethling/opengraph-cards-maker/main/.github/assets/shared-first.png)
 
-It is a separate package, so Three.js and its fonts are installed only if you use it.
+Each is a separate package, so you install only what your own cards use.
 
 ## Custom Templates
 
@@ -352,9 +357,10 @@ it over the real version when someone's Node.js is outside the supported range.
 Deprecating it does not prevent this. npm allows this removal without further conditions
 only within 72 hours of publishing.
 
-One release publishes `opengraph-cards-maker` and `opengraph-cards-papercraft`. Give
-both `package.json` files the version of the release. If one package fails to publish, run
-the failed job again. It skips a version that is already on npm.
+One release publishes `opengraph-cards-maker`, `opengraph-cards-papercraft`, and
+`opengraph-cards-poster`. Give all three `package.json` files the version of the release.
+If one package fails to publish, run the failed job again. It skips a version that is
+already on npm.
 
 Validate the packages locally before drafting a release:
 

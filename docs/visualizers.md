@@ -8,11 +8,14 @@ Visualizers are experimental, and the contract may change in a minor release.
 
 ## Use a Visualizer
 
+Two visualizers are ready to install:
+[Poster](https://github.com/schalkneethling/opengraph-cards-maker/tree/main/packages/poster)
+and [Papercraft](https://github.com/schalkneethling/opengraph-cards-maker/tree/main/packages/papercraft).
 In JavaScript, pass the visualizer:
 
 ```js
 import { generateOpenGraphCards } from "@schalkneethling/opengraph-cards-maker";
-import poster from "./visualizers/poster.js";
+import poster from "@schalkneethling/opengraph-cards-poster";
 
 await generateOpenGraphCards({
   outputDir: "public/og",
@@ -21,11 +24,12 @@ await generateOpenGraphCards({
 });
 ```
 
-In a JSON config, name a local file or an installed package. Add options with a pair:
+In a JSON config, name an installed package, or a local file such as
+`./visualizers/headline.js`. Add options with a pair:
 
 ```json
 {
-  "visualizer": ["./visualizers/poster.js", { "accent": "#0a7d5a" }]
+  "visualizer": ["@schalkneethling/opengraph-cards-poster", { "accent": "#0a7d5a" }]
 }
 ```
 
@@ -84,8 +88,8 @@ core passes it along without reading it. `createCardsFromContentFiles()` copies 
 frontmatter.
 
 [`examples/visualizers/poster.js`](../examples/visualizers/poster.js) is a complete example.
-[Papercraft](https://github.com/schalkneethling/opengraph-cards-maker/tree/main/packages/papercraft)
-is a published package that returns images and keeps them between builds.
+The poster package grew out of it, and measures the title in Chromium before it returns HTML.
+Papercraft returns images and keeps them between builds.
 
 ## Publish a Visualizer
 
