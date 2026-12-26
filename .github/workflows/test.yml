@@ -14,9 +14,14 @@ concurrency:
 
 jobs:
   test:
-    name: Unit and browser tests
+    name: Unit and browser tests (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version the packages support, and the current long-term support version.
+        node: [24, 26]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -26,13 +31,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version-file: package.json
+          node-version: ${{ matrix.node }}
           package-manager-cache: false
 
-      - name: Enable Corepack
-        run: |
-          corepack enable
-          corepack prepare pnpm@10.0.0 --activate
+      # Node.js 25 and later do not include Corepack.
+      - name: Install pnpm
+        run: npm install --global pnpm@10.0.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts

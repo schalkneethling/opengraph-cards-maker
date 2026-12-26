@@ -341,6 +341,17 @@ Do this no more than two days before the release, because a new trusted publishe
 if it has not published by then. The first real version must be a stable one, so that it
 replaces the placeholder as `latest`.
 
+After that first release, remove the placeholder:
+
+```bash
+npm unpublish <package-name>@0.0.0
+```
+
+The placeholder does not say which Node.js versions it supports. npm can therefore choose
+it over the real version when someone's Node.js is outside the supported range.
+Deprecating it does not prevent this. npm allows this removal without further conditions
+only within 72 hours of publishing.
+
 One release publishes `opengraph-cards-maker` and `opengraph-cards-papercraft`. Give
 both `package.json` files the version of the release. If one package fails to publish, run
 the failed job again. It skips a version that is already on npm.
