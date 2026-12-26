@@ -21,7 +21,8 @@ await generateOpenGraphCards({
 ## Global Options
 
 - `outputDir`: Directory where cards are written when a card does not define `outputPath`.
-- `cleanOutputDir`: Remove `outputDir` before generating cards.
+- `cleanOutputDir`: Replace everything in `outputDir` with the new cards. The old files are
+  removed only after every card is ready, so they stay in place if a card fails.
 - `width`: Image width. Defaults to `1200`.
 - `height`: Image height. Defaults to `630`.
 - `brandSrc`: Optional default logo path, HTTPS URL, or data URL.

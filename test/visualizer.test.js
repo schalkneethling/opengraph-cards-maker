@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -125,6 +125,60 @@ describe("visualizer contract", () => {
     await expect(
       generate({ name: "image", render: () => ({ image: png }) }, { cards }),
     ).rejects.toThrow('Visualizer "image" returned a PNG, so "post.jpg" must end in .png.');
+  });
+});
+
+describe("cleanOutputDir", () => {
+  const cards = [
+    { id: "first", title: "First" },
+    { id: "second", title: "Second" },
+  ];
+
+  beforeEach(async () => {
+    await mkdir(path.join(dir, "out"));
+    await writeFile(path.join(dir, "out", "old.png"), "old");
+  });
+
+  it("replaces the old images with the new ones", async () => {
+    const results = await generate(
+      { name: "image", render: () => ({ image: png }) },
+      { cards, cleanOutputDir: true },
+    );
+
+    expect((await readdir(path.join(dir, "out"))).sort()).toEqual(["first.png", "second.png"]);
+    expect(results.map(({ outputPath }) => path.basename(outputPath))).toEqual([
+      "first.png",
+      "second.png",
+    ]);
+    expect((await readFile(results[1].outputPath)).equals(png)).toBe(true);
+  });
+
+  it("keeps the old images, and adds no new ones, when a card fails", async () => {
+    const visualizer = {
+      name: "picky",
+      render({ card }) {
+        if (card.id === "second") {
+          throw new Error("The title is too long.");
+        }
+
+        return { image: png };
+      },
+    };
+
+    await expect(generate(visualizer, { cards, cleanOutputDir: true })).rejects.toThrow(
+      "The title is too long.",
+    );
+    expect(await readdir(path.join(dir, "out"))).toEqual(["old.png"]);
+  });
+
+  it("also writes the cards that have a path of their own", async () => {
+    const outputPath = path.join(dir, "elsewhere", "card.png");
+    await generate(
+      { name: "image", render: () => ({ image: png }) },
+      { cards: [{ id: "own", outputPath }], cleanOutputDir: true },
+    );
+
+    expect((await readFile(outputPath)).equals(png)).toBe(true);
   });
 });
 
