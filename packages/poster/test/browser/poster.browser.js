@@ -119,11 +119,13 @@ describe("poster layout", () => {
     expect(Math.abs(double.titleSize - normal.titleSize * 2)).toBeLessThanOrEqual(2);
   });
 
-  it("rejects an option that would close the style sheet, before it opens the document", async () => {
-    const ink = "red</style><script>document.title = 'ran'</script>";
-
-    await expect(getLayout({}, { options: { ink } })).rejects.toThrow(
-      'Poster option "ink" is not valid CSS',
+  it.each([
+    ["ink", "red</style><h1>"],
+    // A string can hold any text, so this one is valid CSS.
+    ["fontFamily", '"Inter</style><h1>"'],
+  ])("rejects a value of %s that would close the style sheet", async (option, value) => {
+    await expect(getLayout({}, { options: { [option]: value } })).rejects.toThrow(
+      `Poster option "${option}" is not valid`,
     );
   });
 

@@ -21,11 +21,11 @@ function createBrowser(result = { titleSize: 200 }) {
       calls.documents += 1;
     },
     evaluate: async () => {
-      if (result instanceof Error) {
+      // Options are checked on the empty page, and the title is measured in the document.
+      if (calls.documents && result instanceof Error) {
         throw result;
       }
 
-      // Options are checked on the empty page, and the title is measured in the document.
       return calls.documents ? result.titleSize : result.invalidOption;
     },
     close: async () => {
@@ -188,6 +188,6 @@ describe("title measurement", () => {
     const { browser, calls } = createBrowser(new Error("Page crashed"));
 
     await expect(poster().render({ ...context, browser })).rejects.toThrow("Page crashed");
-    expect(calls.closed).toBe(1);
+    expect(calls).toMatchObject({ documents: 1, closed: 1 });
   });
 });

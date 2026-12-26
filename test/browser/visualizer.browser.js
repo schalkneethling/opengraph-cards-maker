@@ -65,6 +65,14 @@ describe("visualizers that return HTML", () => {
     expect((await readFile(path.join(dir, "both", "last.png"))).equals(alone.png)).toBe(true);
   });
 
+  it("writes the same images when it cleans the output folder first", async () => {
+    const jpeg = [{ ...cards[0], filename: "one.jpg" }];
+    const normal = await generate("normal", { cards: jpeg });
+    const cleaned = await generate("cleaned", { cards: jpeg, cleanOutputDir: true });
+
+    expect(cleaned.png.equals(normal.png)).toBe(true);
+  });
+
   it("writes a JPEG when the file name asks for one", async () => {
     const { png: jpeg } = await generate("jpeg", { cards: [{ ...cards[0], filename: "one.jpg" }] });
 

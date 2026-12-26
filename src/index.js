@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { createSharedBrowser } from "./browser.js";
 import { slugify } from "./slugify.js";
@@ -48,9 +49,11 @@ export async function generateOpenGraphCards(options) {
 
   assertVisualizer(visualizer);
 
-  if (options.cleanOutputDir) {
-    await fs.rm(outputDir, { recursive: true, force: true });
-  }
+  // The old images are removed only after every card is ready, so that a card that fails
+  // leaves them in place. Until then, the new images wait in a temporary folder.
+  const stagingDir = options.cleanOutputDir
+    ? await fs.mkdtemp(path.join(os.tmpdir(), "og-cards-"))
+    : undefined;
 
   // The browser and the page open on first use. A visualizer that returns finished
   // images needs neither.
@@ -80,19 +83,41 @@ export async function generateOpenGraphCards(options) {
         outputPath,
       );
 
+      const writePath = stagingDir
+        ? getStagedPath(stagingDir, results.length, outputPath)
+        : outputPath;
+
       if (image) {
-        await writeImage(image, outputPath);
+        await writeImage(image, writePath);
       } else {
-        await photograph(await getPage(), html, size, outputPath);
+        await photograph(await getPage(), html, size, writePath);
       }
 
       results.push({ id, outputPath, ...(alt === undefined ? {} : { alt }) });
     }
+
+    if (stagingDir) {
+      await fs.rm(outputDir, { recursive: true, force: true });
+
+      for (const [index, { outputPath }] of results.entries()) {
+        await fs.mkdir(path.dirname(outputPath), { recursive: true });
+        await fs.copyFile(getStagedPath(stagingDir, index, outputPath), outputPath);
+      }
+    }
   } finally {
-    await browser.close();
+    await Promise.all([
+      browser.close(),
+      stagingDir && fs.rm(stagingDir, { recursive: true, force: true }),
+    ]);
   }
 
   return results;
+}
+
+// The number keeps names unique. The extension stays, because Playwright picks PNG or JPEG
+// from it.
+function getStagedPath(stagingDir, index, outputPath) {
+  return path.join(stagingDir, `${index}${path.extname(outputPath)}`);
 }
 
 async function writeImage(image, outputPath) {
