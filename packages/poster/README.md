@@ -52,7 +52,9 @@ A card without a title is an error. Other fields, such as `meta` and `background
 drawn.
 
 The title is measured in Chromium, which finds the largest size that fits. Keep titles
-short for the strongest poster. A description longer than three lines ends in an ellipsis.
+short for the strongest poster. A title that would only fit at a size too small to read is an
+error. Set a shorter `cardText` for that card, or `ogCardText` in frontmatter. A description
+longer than three lines ends in an ellipsis.
 
 ## Options
 

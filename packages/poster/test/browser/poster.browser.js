@@ -43,6 +43,7 @@ async function getLayout(input, { cardSize = size, options } = {}) {
     return await page.evaluate(async () => {
       await document.fonts.ready;
       const title = document.querySelector("h1");
+      const description = document.querySelector(".description");
       const text = document.createRange();
       text.selectNodeContents(title);
       const lineTops = new Set([...text.getClientRects()].map(({ top }) => Math.round(top)));
@@ -54,6 +55,7 @@ async function getLayout(input, { cardSize = size, options } = {}) {
         lines: lineTops.size,
         footerTop: document.querySelector("footer")?.getBoundingClientRect().top,
         footerBottom: document.querySelector("footer")?.getBoundingClientRect().bottom,
+        descriptionOverflow: description ? description.scrollWidth - description.clientWidth : 0,
         siteRight: document.querySelector(".site")?.getBoundingClientRect().right,
         loadedFonts: [...document.fonts].filter(({ status }) => status === "loaded").length,
       };
@@ -96,6 +98,18 @@ describe("poster layout", () => {
     expect(layout.siteRight).toBeLessThanOrEqual(size.width - 48);
     expect(layout.footerBottom).toBeLessThanOrEqual(size.height);
     expect(layout.titleSize).toBeGreaterThan(150);
+  });
+
+  it("breaks a long word in the description, so that it is not cut without an ellipsis", async () => {
+    const layout = await getLayout({ description: `https://example.com/${"path".repeat(60)}` });
+
+    expect(layout.descriptionOverflow).toBe(0);
+  });
+
+  it("rejects a title that would be too small to read", async () => {
+    await expect(getLayout({ title: "W".repeat(500) })).rejects.toThrow(
+      'The title of card "card" is too long for a poster',
+    );
   });
 
   it("scales with the size of the card", async () => {

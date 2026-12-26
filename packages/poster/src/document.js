@@ -5,7 +5,7 @@ import { getFontFaces } from "./fonts.js";
 const designSize = { width: 1200, height: 630 };
 const designRootSize = 16;
 
-function getRootSize({ width, height }) {
+export function getRootSize({ width, height }) {
   return designRootSize * Math.min(width / designSize.width, height / designSize.height);
 }
 
@@ -132,6 +132,7 @@ export function createPosterDocument({ text, size, settings, titleSize }) {
         display: -webkit-box;
         max-inline-size: 48%;
         overflow: hidden;
+        overflow-wrap: anywhere;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 3;
       }

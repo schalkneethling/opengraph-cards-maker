@@ -1,7 +1,10 @@
-import { createPosterDocument } from "./document.js";
+import { createPosterDocument, getRootSize } from "./document.js";
+
+// In rem. A title should never be smaller than the description below it.
+const smallestTitle = 1.5;
 
 // Runs in Chromium, so it cannot use anything from outside its own body.
-async function measureInPage({ checks, largest }) {
+async function measureInPage({ checks, smallest, largest }) {
   const invalid = checks
     .filter(({ property, value }) => !CSS.supports(property, value))
     .map(({ option }) => option);
@@ -21,8 +24,12 @@ async function measureInPage({ checks, largest }) {
   fits(largest);
   await document.fonts.ready;
 
+  if (!fits(smallest)) {
+    return { invalid, titleSize: null };
+  }
+
   // Halve the range until one size is left: the largest that fits.
-  let low = 1;
+  let low = smallest;
   let high = largest;
 
   while (low < high) {
@@ -38,8 +45,8 @@ async function measureInPage({ checks, largest }) {
   return { invalid, titleSize: low };
 }
 
-// Finds the largest title that fits. Only the browser knows how wide the words are and
-// where the lines break, so it has to try the sizes.
+// Finds the largest title that fits, or null when even the smallest does not. Only the
+// browser knows how wide the words are and where the lines break, so it has to try the sizes.
 export async function measurePoster({ text, size, settings, deviceScaleFactor, browser }) {
   const page = await browser.newPage({ viewport: size, deviceScaleFactor });
 
@@ -55,6 +62,7 @@ export async function measurePoster({ text, size, settings, deviceScaleFactor, b
         { option: "paper", property: "color", value: settings.paper },
         { option: "fontFamily", property: "font-family", value: settings.fontFamily },
       ],
+      smallest: Math.ceil(getRootSize(size) * smallestTitle),
       // A very short title would otherwise push everything else off the poster.
       largest: Math.floor(size.height * 0.45),
     });

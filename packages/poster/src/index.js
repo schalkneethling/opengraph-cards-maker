@@ -40,6 +40,12 @@ export default function poster(options = {}) {
         browser: await browser(),
       });
 
+      if (titleSize === null) {
+        throw new Error(
+          `The title of card "${card.id}" is too long for a poster. Set a shorter cardText.`,
+        );
+      }
+
       return {
         alt: `Poster with the title ${text.title}.`,
         html: createPosterDocument({ text, size, settings, titleSize }),

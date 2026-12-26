@@ -159,6 +159,14 @@ describe("title measurement", () => {
     expect(html).toContain("--title-size: 123px;");
   });
 
+  it("names the card whose title does not fit", async () => {
+    const result = { titleSize: null, invalid: [] };
+
+    await expect(render({ result })).rejects.toThrow(
+      'The title of card "a" is too long for a poster',
+    );
+  });
+
   it("measures at the size and pixel density of the card", async () => {
     const { browser, calls } = createBrowser();
     await poster().render({ ...context, deviceScaleFactor: 2, browser });
