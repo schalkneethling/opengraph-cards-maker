@@ -358,8 +358,9 @@ Deprecating it does not prevent this. npm allows this removal without further co
 only within 72 hours of publishing.
 
 One release publishes `opengraph-cards-maker`, `opengraph-cards-papercraft`, and
-`opengraph-cards-poster`. Give all three `package.json` files the version of the release. If one package fails to publish, run
-the failed job again. It skips a version that is already on npm.
+`opengraph-cards-poster`. Give all three `package.json` files the version of the release.
+If one package fails to publish, run the failed job again. It skips a version that is
+already on npm.
 
 Validate the packages locally before drafting a release:
 
