@@ -105,7 +105,9 @@ async function readCache(cacheDir, key) {
       fs.readFile(path.join(cacheDir, `${key}.json`), "utf8"),
     ]);
 
-    return { image, alt: JSON.parse(meta).alt };
+    const alt = JSON.parse(meta)?.alt;
+
+    return image.length > 0 && typeof alt === "string" ? { image, alt } : null;
   } catch (error) {
     // A missing or damaged entry is rendered again.
     if (error.code === "ENOENT" || error instanceof SyntaxError) {

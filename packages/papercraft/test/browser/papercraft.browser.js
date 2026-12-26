@@ -73,16 +73,22 @@ describe("scene rendering", () => {
     expect(result.alt).toBe("One word cut from paper");
   });
 
-  it("renders again when a cached entry is damaged", async () => {
-    await generate(simpleScene);
+  it.each([
+    ["empty metadata", ".json", ""],
+    ["metadata without alternative text", ".json", "null"],
+    ["an empty picture", ".png", ""],
+  ])("renders again when the cache holds %s", async (_, extension, contents) => {
+    const [first] = await generate(simpleScene);
+    const picture = await readFile(first.outputPath);
     const cacheDir = path.join(dir, "cache");
-    const meta = (await readdir(cacheDir)).find((name) => name.endsWith(".json"));
-    await writeFile(path.join(cacheDir, meta), "");
+    const damaged = (await readdir(cacheDir)).find((name) => name.endsWith(extension));
+    await writeFile(path.join(cacheDir, damaged), contents);
 
     const [result] = await generate(simpleScene);
 
     expect(result.alt).toBe("One word cut from paper");
-    expect(JSON.parse(await readFile(path.join(cacheDir, meta), "utf8")).alt).toBe(result.alt);
+    expect((await readFile(result.outputPath)).equals(picture)).toBe(true);
+    expect((await readFile(path.join(cacheDir, damaged))).length).toBeGreaterThan(4);
     expect(await readdir(cacheDir)).toHaveLength(2);
   });
 
