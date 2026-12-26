@@ -1,6 +1,6 @@
 {
   "name": "@schalkneethling/opengraph-cards-poster",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "A typographic poster visualizer for opengraph-cards-maker. The title fills the card.",
   "keywords": [
     "open-graph",

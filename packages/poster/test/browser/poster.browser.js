@@ -119,6 +119,14 @@ describe("poster layout", () => {
     expect(Math.abs(double.titleSize - normal.titleSize * 2)).toBeLessThanOrEqual(2);
   });
 
+  it("rejects an option that would close the style sheet, before it opens the document", async () => {
+    const ink = "red</style><script>document.title = 'ran'</script>";
+
+    await expect(getLayout({}, { options: { ink } })).rejects.toThrow(
+      'Poster option "ink" is not valid CSS',
+    );
+  });
+
   it("rejects a color that Chromium does not understand", async () => {
     await expect(getLayout({}, { options: { ink: "blackish" } })).rejects.toThrow(
       'Poster option "ink" is not valid CSS: blackish',

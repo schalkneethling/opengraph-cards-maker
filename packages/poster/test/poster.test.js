@@ -14,16 +14,19 @@ const context = {
 };
 
 // Stands in for Chromium. The browser tests cover the real measurement.
-function createBrowser(result = { titleSize: 200, invalid: [] }) {
-  const calls = { opened: [], closed: 0 };
+function createBrowser(result = { titleSize: 200 }) {
+  const calls = { opened: [], documents: 0, closed: 0 };
   const page = {
-    setContent: async () => {},
+    setContent: async () => {
+      calls.documents += 1;
+    },
     evaluate: async () => {
       if (result instanceof Error) {
         throw result;
       }
 
-      return result;
+      // Options are checked on the empty page, and the title is measured in the document.
+      return calls.documents ? result.titleSize : result.invalidOption;
     },
     close: async () => {
       calls.closed += 1;
@@ -134,7 +137,7 @@ describe("poster options", () => {
   });
 
   it("names the options that CSS does not understand", async () => {
-    const result = { titleSize: 200, invalid: ["accent"] };
+    const result = { titleSize: 200, invalidOption: "accent" };
 
     await expect(render({ options: { accent: "orangeish" }, result })).rejects.toThrow(
       'Poster option "accent" is not valid CSS: orangeish',
@@ -154,13 +157,13 @@ describe("poster fonts", () => {
 
 describe("title measurement", () => {
   it("writes the measured size into the document", async () => {
-    const { html } = await render({ result: { titleSize: 123, invalid: [] } });
+    const { html } = await render({ result: { titleSize: 123 } });
 
     expect(html).toContain("--title-size: 123px;");
   });
 
   it("names the card whose title does not fit", async () => {
-    const result = { titleSize: null, invalid: [] };
+    const result = { titleSize: null };
 
     await expect(render({ result })).rejects.toThrow(
       'The title of card "a" is too long for a poster',
@@ -172,6 +175,13 @@ describe("title measurement", () => {
     await poster().render({ ...context, deviceScaleFactor: 2, browser });
 
     expect(calls.opened).toEqual([{ viewport: context.size, deviceScaleFactor: 2 }]);
+  });
+
+  it("does not open a document with options that are not valid", async () => {
+    const { browser, calls } = createBrowser({ titleSize: 200, invalidOption: "ink" });
+
+    await expect(poster().render({ ...context, browser })).rejects.toThrow('"ink"');
+    expect(calls).toMatchObject({ documents: 0, closed: 1 });
   });
 
   it("closes its page, even when measuring fails", async () => {
