@@ -6,7 +6,11 @@ const smallestTitle = 1.5;
 // The next two functions run in Chromium, so they cannot use anything from outside their
 // own bodies.
 function findInvalidOption(checks) {
-  return checks.find(({ property, value }) => !CSS.supports(property, value))?.option;
+  // A CSS string can contain "</style>", which would end the style sheet in the document.
+  const isSafe = ({ property, value }) =>
+    CSS.supports(property, value) && !String(value).includes("<");
+
+  return checks.find((check) => !isSafe(check))?.option;
 }
 
 async function measureInPage({ smallest, largest }) {
