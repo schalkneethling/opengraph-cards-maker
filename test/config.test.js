@@ -37,6 +37,17 @@ describe("normalizeConfig", () => {
     });
   });
 
+  it("resolves font files relative to the config file", () => {
+    const font = { family: "Acme", files: [{ src: "fonts/acme.woff2", weight: 700 }] };
+
+    expect(normalizeConfig({ font }, path.resolve("/site"))).toMatchObject({
+      font: {
+        family: "Acme",
+        files: [{ src: path.resolve("/site/fonts/acme.woff2"), weight: 700 }],
+      },
+    });
+  });
+
   it("rejects insecure HTTP images during config normalization", () => {
     expect(() =>
       normalizeConfig(

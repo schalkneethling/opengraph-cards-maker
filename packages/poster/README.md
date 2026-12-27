@@ -12,7 +12,7 @@ This package is experimental, like the visualizers it builds on.
 ## Set Up
 
 ```bash
-pnpm add -D @schalkneethling/opengraph-cards-maker @schalkneethling/opengraph-cards-poster
+pnpm add -D @schalkneethling/opengraph-cards-maker playwright @schalkneethling/opengraph-cards-poster
 ```
 
 Pass the poster as the visualizer:

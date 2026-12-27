@@ -26,12 +26,16 @@ await generateOpenGraphCards({
 - `width`: Image width. Defaults to `1200`.
 - `height`: Image height. Defaults to `630`.
 - `brandSrc`: Optional default logo path, HTTPS URL, or data URL.
+- `accentBar`: Show the bar along the top of the default template. Defaults to `true`.
+- `font`: Optional [font](#font) for the default template. Defaults to Inter.
 - `fontSizes`: Optional default font-size overrides for the default template.
+- `safeZone`: Optional [safe zone](#safe-zone) for the default template.
 - `theme`: Optional colors for the default template.
 - `templates`: Optional map of template render functions.
 - `createCard`: Optional function for adapting input objects before rendering.
 - `visualizer`: Optional [visualizer](visualizers.md) that decides what the cards look like.
   Defaults to the plain one.
+- `verticalAlign`: Optional [vertical alignment](#vertical-alignment) for the default template.
 - `allowHttpImages`: Allow `http://` image URLs. Defaults to `false`.
 
 ## Card Fields
@@ -44,6 +48,8 @@ await generateOpenGraphCards({
 
 ### Optional
 
+- `accentBar`: Optional card-level setting for the bar along the top. Use `false` to remove it, for
+  example when a background uses the top edge. The `accent` color of a status label stays.
 - `badge`: Small callout shown on the right side of the summary row.
 - `brand.src`: Optional logo path, HTTPS URL, or data URL.
 - `background.src`: Optional background image path, HTTPS URL, or data URL.
@@ -55,11 +61,19 @@ await generateOpenGraphCards({
 - `fontSizes`: Optional card-level font-size overrides for the default template.
 - `meta`: Optional list of small metadata chips.
 - `outputPath`: Optional absolute or config-relative output path.
+- `safeZone`: Optional card-level [safe zone](#safe-zone).
 - `status`: Optional status box.
 - `support`: Optional list of compact support cells.
 - `template`: Optional key for `templates`.
 - `theme`: Optional card-level color overrides.
+- `verticalAlign`: Optional card-level [vertical alignment](#vertical-alignment).
 - `visual`: Optional settings for the [visualizer](visualizers.md) in use.
+
+## Images
+
+Local images for `brand.src`, `brandSrc`, `background.src`, `status.icon`, and the `icon` of a
+support item can be AVIF, JPEG, PNG, SVG, or WebP files. The generator recognizes them by their
+file extension.
 
 ## Theme
 
@@ -76,6 +90,30 @@ await generateOpenGraphCards({
 
 Themes are intentionally visual, not semantic. Projects can map their own
 statuses or categories to these colors before passing cards to the generator.
+
+## Font
+
+The default template draws its text with a copy of Inter that ships with the package, so a card
+looks the same on your computer and in CI. It covers Latin, Vietnamese, Greek, and Cyrillic. Text
+in other scripts falls back to a font of the machine that builds the card.
+
+To use your own font, name it and list its files:
+
+```json
+{
+  "font": {
+    "family": "Acme Sans",
+    "files": [{ "src": "./fonts/acme-sans.woff2", "weight": "100 900" }]
+  }
+}
+```
+
+- `src`: The path of a WOFF2, WOFF, TTF, or OTF file. Paths resolve like image paths.
+- `weight`: One weight, or the range of a variable font. Defaults to `400`.
+- `style`: `"normal"` or `"italic"`. Defaults to `"normal"`.
+
+The template uses weights from 400 to 760. For a font without a variable version, add at least a
+regular and a bold file.
 
 ## Font Sizes
 
@@ -105,8 +143,40 @@ Supported keys are:
 - `supportName`
 - `supportDetail`
 
+The title size is the largest size that the title may have. The default template makes a title
+smaller, down to 32 pixels, when it needs more than three lines or when the rest of the card needs
+the space. If that is not enough, the description gives up its second line. A card can still hold
+too much, so check cards with a very long title or many parts in the preview.
+
 Numeric values are rendered as pixels. CSS length strings using `px`, `rem`,
 `em`, or `%` are also accepted.
+
+## Vertical Alignment
+
+Use `verticalAlign` for all cards or for one card, to choose where the content goes in the free
+height of the card:
+
+- `"space-between"` puts the title at the top and the description at the bottom. This is the
+  default. A card with only a title centers it.
+- `"start"`, `"center"`, and `"end"` keep the title and the description together at the top, in
+  the middle, or at the bottom.
+
+A status, badge, or support row always stays at the bottom of the card, below the content.
+
+## Safe Zone
+
+The default template keeps `4rem` free above and below the content, and `4.75rem` on both sides.
+Set `safeZone` for all cards or for one card, for example to clear the frame of a background:
+
+```json
+{
+  "safeZone": { "block": 96, "inline": "7rem" }
+}
+```
+
+Numbers are pixels. `px` and `rem` lengths are also accepted. Some platforms draw a button or a
+label over a corner of the card, so keep logos and other important details of a background away
+from the corners.
 
 ## Background Content Alignment
 

@@ -26,7 +26,32 @@ export interface FontSizes {
   supportDetail?: FontSizeValue;
 }
 
+export interface FontFile {
+  /** The path of a WOFF2, WOFF, TTF, or OTF file. */
+  src: string;
+  /** One weight, or the range of a variable font, such as `"100 900"`. Defaults to `400`. */
+  weight?: number | string;
+  style?: "normal" | "italic";
+}
+
+export interface Font {
+  family: string;
+  files: FontFile[];
+}
+
 export type ContentAlign = "full-width" | "align-start" | "align-end";
+
+export type VerticalAlign = "start" | "center" | "end" | "space-between";
+
+/** A number of pixels, or a CSS length in `px` or `rem`. */
+export type SafeZoneValue = number | string;
+
+export interface SafeZone {
+  /** The space above and below the content. */
+  block?: SafeZoneValue;
+  /** The space to the left and right of the content. */
+  inline?: SafeZoneValue;
+}
 
 export interface ImageSource {
   src?: string;
@@ -58,9 +83,12 @@ export interface CardInput {
   outputPath?: string;
   template?: string;
   theme?: Theme;
+  accentBar?: boolean;
   fontSizes?: FontSizes;
   contentAlign?: ContentAlign;
   "content-align"?: ContentAlign;
+  verticalAlign?: VerticalAlign;
+  safeZone?: SafeZone;
   brand?: ImageSource;
   background?: ImageSource;
   eyebrow?: string;
@@ -125,15 +153,19 @@ export type VisualizerFactory<Options = Record<string, unknown>> = (
 
 export type PlainOptions = Pick<
   GenerateOpenGraphCardsOptions,
+  | "accentBar"
   | "allowHttpImages"
   | "brand"
   | "brandSrc"
   | "createCard"
+  | "font"
   | "fontSizes"
   | "lang"
+  | "safeZone"
   | "template"
   | "templates"
   | "theme"
+  | "verticalAlign"
 >;
 
 export interface GenerateOpenGraphCardsOptions {
@@ -154,7 +186,15 @@ export interface GenerateOpenGraphCardsOptions {
   brandSrc?: string;
   template?: string;
   theme?: Theme;
+  /** The bar along the top of the default template. Defaults to `true`. */
+  accentBar?: boolean;
+  /** Replaces the bundled Inter in the plain look. */
+  font?: Font;
   fontSizes?: FontSizes;
+  /** Where the default template puts the content. Defaults to `"space-between"`. */
+  verticalAlign?: VerticalAlign;
+  /** The space that the default template keeps free along the edges. */
+  safeZone?: SafeZone;
   templates?: Record<string, TemplateRenderer>;
   createCard?: (input: CardInput) => Card;
   allowHttpImages?: boolean;
@@ -231,9 +271,17 @@ export function renderCardDocument(
   card: Card,
   images: ResolvedCardImages,
   size?: CardSize,
-  options?: Pick<GenerateOpenGraphCardsOptions, "templates" | "theme" | "fontSizes"> & {
-    lang?: string;
-  },
+  options?: Pick<
+    GenerateOpenGraphCardsOptions,
+    | "accentBar"
+    | "templates"
+    | "theme"
+    | "font"
+    | "fontSizes"
+    | "lang"
+    | "safeZone"
+    | "verticalAlign"
+  >,
 ): string;
 export function createArticleCard(input: CardInput): Card;
 export function createCard(

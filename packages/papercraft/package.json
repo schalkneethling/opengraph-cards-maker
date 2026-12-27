@@ -1,6 +1,6 @@
 {
   "name": "@schalkneethling/opengraph-cards-papercraft",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "A papercraft visualizer for opengraph-cards-maker. Scenes are small paper models built in code.",
   "keywords": [
     "open-graph",
@@ -50,7 +50,7 @@
     "@schalkneethling/opengraph-cards-maker": "workspace:*"
   },
   "peerDependencies": {
-    "@schalkneethling/opengraph-cards-maker": "^0.4.0"
+    "@schalkneethling/opengraph-cards-maker": "^0.5.0"
   },
   "engines": {
     "node": ">=24"

@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <style>
+      {{fontFaces}}
+
       :root {
         --spacing-2xs: 0.5rem;
         --spacing-xs: 0.625rem;
@@ -15,8 +17,7 @@
         --spacing-safe-zone-inline: 4.75rem;
         --scale-ratio: 1.2;
 
-        --font-body-family:
-          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-body-family: {{fontFamily}}, system-ui, sans-serif;
         --font-heading-family: var(--font-body-family);
 
         --font-body-weight: 400;
@@ -41,10 +42,11 @@
         --typo-l: 2.441rem;
         --typo-xl: 3.052rem;
         --typo-xxl: 3.815rem;
+        --typo-xxxl: 4.768rem;
 
-        --font-size-eyebrow: var(--typo-default);
-        --font-size-title: var(--typo-xxl);
-        --font-size-description: var(--typo-sm);
+        --font-size-eyebrow: var(--typo-sm);
+        --font-size-title: var(--typo-xxxl);
+        --font-size-description: 1.75rem;
         --font-size-status-label: var(--typo-default);
         --font-size-status-detail: var(--typo-default);
         --font-size-badge: var(--typo-default);
@@ -62,9 +64,9 @@
           var(--font-heading-family);
         --font-m: var(--font-heading-weight) var(--typo-m)/var(--line-height)
           var(--font-heading-family);
-        --font-l: var(--font-heading-weight) var(--typo-l)/var(---line-height-tight)
+        --font-l: var(--font-heading-weight) var(--typo-l)/var(--line-height-tight)
           var(--font-heading-family);
-        --font-xl: var(--font-heading-weight) var(--typo-xl)/var(---line-height-tight)
+        --font-xl: var(--font-heading-weight) var(--typo-xl)/var(--line-height-tight)
           var(--font-heading-family);
         --font-xxl: var(--font-heading-weight) var(--typo-xxl)/var(--line-height-tight)
           var(--font-heading-family);
@@ -101,7 +103,7 @@
         background-color: var(--card-background);
       }
 
-      .card::before {
+      .has-accent-bar::before {
         background-color: var(--card-accent);
         block-size: var(--spacing-lg);
         content: "";
@@ -125,6 +127,34 @@
       .support {
         position: relative;
         z-index: 2;
+      }
+
+      .content {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-block-size: 0;
+      }
+
+      .vertical-align-start .content {
+        justify-content: start;
+      }
+
+      .vertical-align-center .content {
+        justify-content: safe center;
+      }
+
+      .vertical-align-end .content {
+        justify-content: safe end;
+      }
+
+      /* Without details there is nothing to put at the other end of the card. */
+      .vertical-align-space-between .headline:only-child {
+        margin-block: auto;
+      }
+
+      .details {
+        padding-block-start: var(--spacing-lg);
       }
 
       .content-align-start .content,
@@ -165,6 +195,7 @@
         margin: 0;
         max-inline-size: 61.25rem;
         overflow-wrap: anywhere;
+        text-wrap: balance;
       }
 
       .description {
@@ -174,11 +205,12 @@
           var(--font-heading-family);
         font-weight: var(--font-body-weight);
         letter-spacing: var(--letter-spacing);
-        margin-block: var(--spacing-lg) 0;
+        margin-block: 0;
         max-inline-size: 62.5rem;
         overflow: hidden;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
+        text-wrap: pretty;
       }
 
       .summary {
@@ -323,15 +355,79 @@
     </style>
   </head>
   <body>
-    <main class="card {{contentAlignClass}}">
+    <main class="card {{cardClasses}}">
       {{background}}
       <section class="content">
-        {{brand}}
-        <h1>{{title}}</h1>
-        {{description}} {{meta}}
+        <div class="headline">
+          {{brand}}
+          <h1>{{title}}</h1>
+        </div>
+        {{details}}
       </section>
 
       {{summary}} {{support}}
     </main>
+    <script>
+      // Finds the largest title that fits. Only the browser knows where the lines break.
+      {
+        const maxLines = 3;
+        const smallest = 32;
+        const content = document.querySelector(".content");
+        const title = document.querySelector("h1");
+        const description = document.querySelector(".description");
+        const largest = parseFloat(getComputedStyle(title).fontSize);
+
+        const textFits = () => {
+          const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+          const lines = Math.round(title.offsetHeight / lineHeight);
+
+          return lines <= maxLines && title.scrollWidth <= title.clientWidth;
+        };
+        const cardFits = () => textFits() && content.scrollHeight <= content.clientHeight;
+
+        // Steps down from one size to another, and stops at the first that fits.
+        const shrink = (from, to, fits) => {
+          let size = from;
+          title.style.fontSize = `${size}px`;
+
+          while (size > to && !fits()) {
+            size = Math.max(to, size - 1);
+            title.style.fontSize = `${size}px`;
+          }
+
+          return size;
+        };
+
+        const fitTitle = () => {
+          // A word may break in the middle only when it is too long for the smallest size.
+          title.style.overflowWrap = "normal";
+          description?.style.removeProperty("-webkit-line-clamp");
+
+          const textSize = shrink(largest, smallest, textFits);
+
+          if (title.scrollWidth > title.clientWidth) {
+            title.style.overflowWrap = "";
+          }
+
+          // When the rest of the card needs space, the title gives up some of its size, then
+          // the description its second line, and only then the title the rest.
+          const stillLarge = Math.max(Math.min(smallest, textSize), textSize * 0.7);
+          shrink(textSize, stillLarge, cardFits);
+
+          if (!cardFits()) {
+            description?.style.setProperty("-webkit-line-clamp", "1");
+            shrink(textSize, smallest, cardFits);
+          }
+
+          title.style.overflowWrap = "";
+        };
+
+        addEventListener("load", () => {
+          // The first layout asks for the fonts, and the promise waits for them.
+          fitTitle();
+          document.fonts.ready.then(fitTitle);
+        });
+      }
+    </script>
   </body>
 </html>

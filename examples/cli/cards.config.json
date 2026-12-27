@@ -197,6 +197,15 @@
         "label": "Exported",
         "detail": "Nested destination"
       }
+    },
+    {
+      "id": "centered-content",
+      "accentBar": false,
+      "eyebrow": "layout.example.com",
+      "title": "Keep the title and description together",
+      "description": "Use verticalAlign to choose where the content goes, and safeZone to keep the edges clear.",
+      "verticalAlign": "center",
+      "safeZone": { "block": 96, "inline": "7rem" }
     }
   ]
 }

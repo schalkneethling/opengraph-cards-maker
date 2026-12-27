@@ -14,6 +14,14 @@ Install Chromium for the project:
 pnpm exec playwright install chromium
 ```
 
+If the command is not found, Playwright is not a direct dependency of your project. Add it first
+with `pnpm add -D playwright`.
+
+If Chromium is installed but the generator still cannot find it, your project probably has two
+versions of Playwright, for example through `@playwright/test`. Each version looks for its own
+build of Chromium. `pnpm why playwright` lists them. Give `playwright` and `@playwright/test` the
+same version, then install Chromium again.
+
 The generator fails fast with a short install hint when Chromium is not present.
 Install the browser explicitly in CI or hosting builds before running
 `generateOpenGraphCards()`.
@@ -91,11 +99,11 @@ Chromium before the site build:
 
 ```toml
 [build]
-  command = "pnpm run setup:playwright && pnpm run build"
-  publish = "dist"
+command = "pnpm run setup:playwright && pnpm run build"
+publish = "dist"
 
 [build.environment]
-  PLAYWRIGHT_BROWSERS_PATH = "0"
+PLAYWRIGHT_BROWSERS_PATH = "0"
 ```
 
 ### Vercel and Other CI

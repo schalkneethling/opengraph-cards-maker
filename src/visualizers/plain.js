@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { defaultCardSize } from "../size.js";
+import { resolveFont } from "./fonts.js";
 
 const defaultTemplate = readFileSync(new URL("../templates/default.html", import.meta.url), "utf8");
 
@@ -28,8 +29,26 @@ export const fontSizeCssVariables = {
   supportDetail: "--font-size-support-detail",
 };
 
+const verticalAligns = ["start", "center", "end", "space-between"];
+
+const safeZoneCssVariables = {
+  block: "--spacing-safe-zone-block",
+  inline: "--spacing-safe-zone-inline",
+};
+
+const safeZonePattern = /^(?:0|(?:\d+|\d*\.\d+)(?:px|rem))$/;
+
 const fontSizeValuePattern =
   /^(?!(?:0+(?:\.0+)?|\.(?:0)+)(?:px|rem|em|%)$)(?:\d+|\d*\.\d+)(?:px|rem|em|%)$/;
+
+const imageMimeTypes = {
+  ".avif": "image/avif",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+};
 
 export function escapeHTML(value = "") {
   return String(value)
@@ -42,14 +61,7 @@ export function escapeHTML(value = "") {
 export async function fileToDataUrl(file) {
   const content = await fs.readFile(file);
   const extension = path.extname(file).toLowerCase();
-  const mimeType =
-    extension === ".svg"
-      ? "image/svg+xml"
-      : extension === ".png"
-        ? "image/png"
-        : extension === ".jpg" || extension === ".jpeg"
-          ? "image/jpeg"
-          : "application/octet-stream";
+  const mimeType = imageMimeTypes[extension] ?? "application/octet-stream";
 
   return `data:${mimeType};base64,${content.toString("base64")}`;
 }
@@ -209,7 +221,7 @@ function renderFontSizeCssVariables(fontSizes = {}) {
   return cssVariables;
 }
 
-function renderCssVariables(theme, size, fontSizes) {
+function renderCssVariables({ theme, size, fontSizes, safeZone }) {
   const resolvedTheme = {
     ...defaultTheme,
     ...theme,
@@ -225,6 +237,7 @@ function renderCssVariables(theme, size, fontSizes) {
     `--card-accent-background: ${resolvedTheme.accentBackground}`,
     `--card-border: ${resolvedTheme.border}`,
     ...renderFontSizeCssVariables(fontSizes),
+    ...renderSafeZoneCssVariables(safeZone),
   ].join("; ");
 }
 
@@ -232,6 +245,69 @@ function renderTemplate(template, replacements) {
   return template.replaceAll(/\{\{([a-zA-Z0-9]+)\}\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(replacements, key) ? replacements[key] : match,
   );
+}
+
+function getVerticalAlign(card, options) {
+  const value = card.verticalAlign ?? options.verticalAlign ?? "space-between";
+
+  if (!verticalAligns.includes(value)) {
+    throw new Error(`Invalid verticalAlign: ${value}. Use one of: ${verticalAligns.join(", ")}.`);
+  }
+
+  return value;
+}
+
+function getAccentBar(card, options) {
+  const value = card.accentBar ?? options.accentBar ?? true;
+
+  if (typeof value !== "boolean") {
+    throw new Error(`Invalid accentBar: ${value}. Use true or false.`);
+  }
+
+  return value;
+}
+
+function mergeSafeZones(...safeZones) {
+  const merged = {};
+
+  for (const safeZone of safeZones) {
+    if (safeZone == null) {
+      continue;
+    }
+
+    if (typeof safeZone !== "object") {
+      throw new Error(`Invalid safeZone: ${safeZone}. Use an object with block, inline, or both.`);
+    }
+
+    for (const [name, value] of Object.entries(safeZone)) {
+      merged[name] = value ?? merged[name];
+    }
+  }
+
+  return merged;
+}
+
+function normalizeSafeZone(value, name) {
+  if (Number.isFinite(value) && value >= 0) {
+    return `${value}px`;
+  }
+
+  if (typeof value === "string" && safeZonePattern.test(value.trim())) {
+    return value.trim();
+  }
+
+  throw new Error(`Invalid safe zone for ${name}: ${value}. Use a number, or a px or rem length.`);
+}
+
+function renderSafeZoneCssVariables(safeZone = {}) {
+  return Object.entries(safeZone).flatMap(([name, value]) => {
+    if (!Object.hasOwn(safeZoneCssVariables, name)) {
+      const availableKeys = Object.keys(safeZoneCssVariables).join(", ");
+      throw new Error(`Unknown safe zone key "${name}". Available keys: ${availableKeys}.`);
+    }
+
+    return value == null ? [] : `${safeZoneCssVariables[name]}: ${normalizeSafeZone(value, name)}`;
+  });
 }
 
 function getContentAlignClass(card, hasBackground) {
@@ -256,10 +332,13 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
   }
 
   const hasBackground = Boolean(images.background);
-  const cssVariables = renderCssVariables(card.theme ?? options.theme, size, {
-    ...options.fontSizes,
-    ...card.fontSizes,
+  const cssVariables = renderCssVariables({
+    theme: card.theme ?? options.theme,
+    size,
+    fontSizes: { ...options.fontSizes, ...card.fontSizes },
+    safeZone: mergeSafeZones(options.safeZone, card.safeZone),
   });
+  const verticalAlign = getVerticalAlign(card, options);
   const brand = images.brand
     ? renderImage(images.brand, "brand")
     : card.eyebrow
@@ -273,19 +352,31 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
   const background = images.background
     ? `<img class="background" src="${images.background}" alt="">`
     : "";
+  const hasAccentBar = getAccentBar(card, options);
+  const { fontFaces, fontFamily } = resolveFont(options.font);
   const title = card.cardText ?? card.title;
   const description = card.cardText ? "" : card.description;
+
+  const details = [
+    description ? `<p class="description">${escapeHTML(description)}</p>` : "",
+    meta ? `<div class="meta">${meta}</div>` : "",
+  ].join("");
 
   return renderTemplate(defaultTemplate, {
     lang: escapeHTML(options.lang ?? "en"),
     cssVariables,
-    contentAlignClass: getContentAlignClass(card, hasBackground),
+    fontFaces,
+    fontFamily,
+    cardClasses: [
+      getContentAlignClass(card, hasBackground),
+      `vertical-align-${verticalAlign}`,
+      ...(hasAccentBar ? ["has-accent-bar"] : []),
+    ].join(" "),
     supportColumns: String(Math.max(1, Math.min(4, images.support.length || 4))),
     background,
     brand,
     title: escapeHTML(title),
-    description: description ? `<p class="description">${escapeHTML(description)}</p>` : "",
-    meta: meta ? `<div class="meta">${meta}</div>` : "",
+    details: details ? `<div class="details">${details}</div>` : "",
     summary,
     support,
   });
@@ -295,8 +386,11 @@ export function createArticleCard(input) {
   return {
     template: input.template,
     theme: input.theme,
+    accentBar: input.accentBar,
     fontSizes: input.fontSizes,
     contentAlign: input.contentAlign ?? input["content-align"],
+    verticalAlign: input.verticalAlign,
+    safeZone: input.safeZone,
     brand: input.brand,
     background: input.background,
     eyebrow: input.eyebrow ?? input.siteName,

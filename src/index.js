@@ -129,6 +129,9 @@ async function photograph(page, html, size, outputPath) {
   // setContent() keeps the scripts of the previous card alive. A new page load does not.
   await page.goto("about:blank");
   await page.setContent(html, { waitUntil: "load" });
+  // A document can also wait for its fonts, for example to fit a title. Its own callbacks came
+  // first, so they are done when this one runs.
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
   // Playwright creates the folder, and picks PNG or JPEG from the file extension.
   await page.screenshot({
     path: outputPath,

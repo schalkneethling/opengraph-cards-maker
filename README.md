@@ -15,8 +15,15 @@ when you need to customize card fields, output paths, or themes.
 ## Install
 
 ```bash
-pnpm add @schalkneethling/opengraph-cards-maker
+pnpm add -D @schalkneethling/opengraph-cards-maker playwright
 ```
+
+[Playwright](https://playwright.dev/) is a peer dependency, so the generator uses the same copy
+as the rest of your project. If you already use `@playwright/test`, install the same version of
+`playwright`, for example `playwright@1.65.1`. Each Playwright version works only with its own
+build of Chromium.
+
+If you come from an earlier version, read [Upgrading](docs/upgrading.md).
 
 Playwright also needs a browser available in your environment:
 
@@ -300,11 +307,11 @@ dependencies it caches, then run the explicit setup script before the build:
 
 ```toml
 [build]
-  command = "pnpm run setup:playwright && pnpm run build"
-  publish = "dist"
+command = "pnpm run setup:playwright && pnpm run build"
+publish = "dist"
 
 [build.environment]
-  PLAYWRIGHT_BROWSERS_PATH = "0"
+PLAYWRIGHT_BROWSERS_PATH = "0"
 ```
 
 ### Vercel and Other CI
@@ -320,6 +327,7 @@ pnpm run setup:playwright && pnpm run build
 ## General Documentation
 
 - [Data model](docs/data-model.md)
+- [Upgrading](docs/upgrading.md)
 - [Visualizers](docs/visualizers.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
