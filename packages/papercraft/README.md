@@ -12,7 +12,7 @@ This package is experimental, like the visualizers it builds on.
 ## Set Up
 
 ```bash
-pnpm add -D @schalkneethling/opengraph-cards-maker @schalkneethling/opengraph-cards-papercraft
+pnpm add -D @schalkneethling/opengraph-cards-maker playwright @schalkneethling/opengraph-cards-papercraft
 ```
 
 Point a card at a scene file with `visual.scene`:

@@ -11,7 +11,7 @@ This keeps Open Graph images static and deploy-friendly.
 ## Install
 
 ```bash
-pnpm add -D @schalkneethling/opengraph-cards-maker
+pnpm add -D @schalkneethling/opengraph-cards-maker playwright
 pnpm exec playwright install chromium
 ```
 

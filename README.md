@@ -15,8 +15,12 @@ when you need to customize card fields, output paths, or themes.
 ## Install
 
 ```bash
-pnpm add @schalkneethling/opengraph-cards-maker
+pnpm add -D @schalkneethling/opengraph-cards-maker playwright
 ```
+
+[Playwright](https://playwright.dev/) is a peer dependency, so the generator uses the same copy
+as the rest of your project. If you already use `@playwright/test`, give both packages the same
+version. Each Playwright version works only with its own build of Chromium.
 
 Playwright also needs a browser available in your environment:
 
