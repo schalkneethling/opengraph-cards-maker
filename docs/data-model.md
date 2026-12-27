@@ -26,6 +26,7 @@ await generateOpenGraphCards({
 - `width`: Image width. Defaults to `1200`.
 - `height`: Image height. Defaults to `630`.
 - `brandSrc`: Optional default logo path, HTTPS URL, or data URL.
+- `accentBar`: Show the bar along the top of the default template. Defaults to `true`.
 - `font`: Optional [font](#font) for the default template. Defaults to Inter.
 - `fontSizes`: Optional default font-size overrides for the default template.
 - `safeZone`: Optional [safe zone](#safe-zone) for the default template.
@@ -47,6 +48,8 @@ await generateOpenGraphCards({
 
 ### Optional
 
+- `accentBar`: Optional card-level setting for the bar along the top. Use `false` to remove it, for
+  example when a background uses the top edge. The `accent` color of a status label stays.
 - `badge`: Small callout shown on the right side of the summary row.
 - `brand.src`: Optional logo path, HTTPS URL, or data URL.
 - `background.src`: Optional background image path, HTTPS URL, or data URL.

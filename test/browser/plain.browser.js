@@ -206,3 +206,24 @@ describe("layout of the plain visualizer", () => {
     expect(content).toMatchObject({ top: 80, left: 200, right: 1000 });
   });
 });
+
+describe("accent bar of the plain visualizer", () => {
+  it("goes away without changing the color of the status label", async () => {
+    const theme = { accent: "rgb(255, 0, 0)" };
+    const inspect = (page) =>
+      page.evaluate(() => ({
+        bar: getComputedStyle(document.querySelector(".card"), "::before").content,
+        label: getComputedStyle(document.querySelector(".status-label")).color,
+      }));
+    const status = { label: "Published" };
+
+    expect(await withCard({ theme, status }, {}, inspect)).toEqual({
+      bar: '""',
+      label: theme.accent,
+    });
+    expect(await withCard({ theme, status, accentBar: false }, {}, inspect)).toEqual({
+      bar: "none",
+      label: theme.accent,
+    });
+  });
+});

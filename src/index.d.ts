@@ -83,6 +83,7 @@ export interface CardInput {
   outputPath?: string;
   template?: string;
   theme?: Theme;
+  accentBar?: boolean;
   fontSizes?: FontSizes;
   contentAlign?: ContentAlign;
   "content-align"?: ContentAlign;
@@ -152,6 +153,7 @@ export type VisualizerFactory<Options = Record<string, unknown>> = (
 
 export type PlainOptions = Pick<
   GenerateOpenGraphCardsOptions,
+  | "accentBar"
   | "allowHttpImages"
   | "brand"
   | "brandSrc"
@@ -184,6 +186,8 @@ export interface GenerateOpenGraphCardsOptions {
   brandSrc?: string;
   template?: string;
   theme?: Theme;
+  /** The bar along the top of the default template. Defaults to `true`. */
+  accentBar?: boolean;
   /** Replaces the bundled Inter in the plain look. */
   font?: Font;
   fontSizes?: FontSizes;
@@ -269,7 +273,14 @@ export function renderCardDocument(
   size?: CardSize,
   options?: Pick<
     GenerateOpenGraphCardsOptions,
-    "templates" | "theme" | "font" | "fontSizes" | "lang" | "safeZone" | "verticalAlign"
+    | "accentBar"
+    | "templates"
+    | "theme"
+    | "font"
+    | "fontSizes"
+    | "lang"
+    | "safeZone"
+    | "verticalAlign"
   >,
 ): string;
 export function createArticleCard(input: CardInput): Card;

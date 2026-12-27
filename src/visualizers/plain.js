@@ -320,6 +320,7 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
   const background = images.background
     ? `<img class="background" src="${images.background}" alt="">`
     : "";
+  const hasAccentBar = card.accentBar ?? options.accentBar ?? true;
   const { fontFaces, fontFamily } = resolveFont(options.font);
   const title = card.cardText ?? card.title;
   const description = card.cardText ? "" : card.description;
@@ -337,6 +338,7 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
     cardClasses: [
       getContentAlignClass(card, hasBackground),
       `vertical-align-${verticalAlign}`,
+      ...(hasAccentBar ? ["has-accent-bar"] : []),
     ].join(" "),
     supportColumns: String(Math.max(1, Math.min(4, images.support.length || 4))),
     background,
@@ -352,6 +354,7 @@ export function createArticleCard(input) {
   return {
     template: input.template,
     theme: input.theme,
+    accentBar: input.accentBar,
     fontSizes: input.fontSizes,
     contentAlign: input.contentAlign ?? input["content-align"],
     verticalAlign: input.verticalAlign,

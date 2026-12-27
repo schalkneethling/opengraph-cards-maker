@@ -424,7 +424,16 @@ describe("layout options", () => {
   it("prefers the vertical alignment of the card over the global one", () => {
     const html = render({ verticalAlign: "end" }, { verticalAlign: "center" });
 
-    expect(html).toContain('class="card content-align-full-width vertical-align-end"');
+    expect(html).toMatch(/class="card [^"]*vertical-align-end/);
+  });
+
+  it("shows the accent bar unless the card or the global options remove it", () => {
+    const bar = /class="card [^"]*has-accent-bar/;
+
+    expect(render({})).toMatch(bar);
+    expect(render({ accentBar: false })).not.toMatch(bar);
+    expect(render({}, { accentBar: false })).not.toMatch(bar);
+    expect(render({ accentBar: true }, { accentBar: false })).toMatch(bar);
   });
 
   it("explains what is wrong with a layout option", () => {
@@ -437,7 +446,7 @@ describe("layout options", () => {
   });
 
   it("passes the layout options of a card through createArticleCard", () => {
-    const options = { verticalAlign: "end", safeZone: { block: 0 } };
+    const options = { accentBar: false, verticalAlign: "end", safeZone: { block: 0 } };
 
     expect(createArticleCard({ title: "Title", ...options })).toMatchObject(options);
   });
