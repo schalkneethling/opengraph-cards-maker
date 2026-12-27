@@ -374,29 +374,44 @@
         const smallest = 32;
         const content = document.querySelector(".content");
         const title = document.querySelector("h1");
+        const description = document.querySelector(".description");
         const largest = parseFloat(getComputedStyle(title).fontSize);
 
-        const fits = (size) => {
-          title.style.fontSize = `${size}px`;
-
+        const textFits = () => {
           const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
           const lines = Math.round(title.offsetHeight / lineHeight);
 
-          return (
-            lines <= maxLines &&
-            title.scrollWidth <= title.clientWidth &&
-            content.scrollHeight <= content.clientHeight
-          );
+          return lines <= maxLines && title.scrollWidth <= title.clientWidth;
+        };
+        const cardFits = () => textFits() && content.scrollHeight <= content.clientHeight;
+
+        // Steps down from one size to another, and stops at the first that fits.
+        const shrink = (from, to, fits) => {
+          let size = from;
+          title.style.fontSize = `${size}px`;
+
+          while (size > to && !fits()) {
+            size = Math.max(to, size - 1);
+            title.style.fontSize = `${size}px`;
+          }
+
+          return size;
         };
 
         const fitTitle = () => {
           // A word may break in the middle only when it is too long for the smallest size.
           title.style.overflowWrap = "normal";
+          description?.style.removeProperty("-webkit-line-clamp");
 
-          let size = largest;
+          const textSize = shrink(largest, smallest, textFits);
+          // When the rest of the card needs space, the title gives up some of its size, then
+          // the description its second line, and only then the title the rest.
+          const stillLarge = Math.max(Math.min(smallest, textSize), textSize * 0.7);
+          shrink(textSize, stillLarge, cardFits);
 
-          while (size > smallest && !fits(size)) {
-            size = Math.max(smallest, size - 1);
+          if (!cardFits()) {
+            description?.style.setProperty("-webkit-line-clamp", "1");
+            shrink(textSize, smallest, cardFits);
           }
 
           title.style.overflowWrap = "";

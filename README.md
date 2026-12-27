@@ -19,8 +19,11 @@ pnpm add -D @schalkneethling/opengraph-cards-maker playwright
 ```
 
 [Playwright](https://playwright.dev/) is a peer dependency, so the generator uses the same copy
-as the rest of your project. If you already use `@playwright/test`, give both packages the same
-version. Each Playwright version works only with its own build of Chromium.
+as the rest of your project. If you already use `@playwright/test`, install the same version of
+`playwright`, for example `playwright@1.65.1`. Each Playwright version works only with its own
+build of Chromium.
+
+If you come from an earlier version, read [Upgrading](docs/upgrading.md).
 
 Playwright also needs a browser available in your environment:
 
@@ -324,6 +327,7 @@ pnpm run setup:playwright && pnpm run build
 ## General Documentation
 
 - [Data model](docs/data-model.md)
+- [Upgrading](docs/upgrading.md)
 - [Visualizers](docs/visualizers.md)
 - [Troubleshooting](docs/troubleshooting.md)
 

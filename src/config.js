@@ -23,7 +23,7 @@ function resolveFontPaths(font, baseDir) {
     ...font,
     files: font.files.map((file) => ({
       ...file,
-      src: file.src && path.resolve(baseDir, file.src),
+      src: file?.src && path.resolve(baseDir, file.src),
     })),
   };
 }

@@ -144,7 +144,9 @@ Supported keys are:
 - `supportDetail`
 
 The title size is the largest size that the title may have. The default template makes a title
-smaller, down to 32 pixels, until it takes at most three lines and the rest of the card fits.
+smaller, down to 32 pixels, when it needs more than three lines or when the rest of the card needs
+the space. If that is not enough, the description gives up its second line. A card can still hold
+too much, so check cards with a very long title or many parts in the preview.
 
 Numeric values are rendered as pixels. CSS length strings using `px`, `rem`,
 `em`, or `%` are also accepted.

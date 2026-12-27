@@ -247,12 +247,44 @@ function renderTemplate(template, replacements) {
   );
 }
 
-function getVerticalAlign(value = "space-between") {
+function getVerticalAlign(card, options) {
+  const value = card.verticalAlign ?? options.verticalAlign ?? "space-between";
+
   if (!verticalAligns.includes(value)) {
     throw new Error(`Invalid verticalAlign: ${value}. Use one of: ${verticalAligns.join(", ")}.`);
   }
 
   return value;
+}
+
+function getAccentBar(card, options) {
+  const value = card.accentBar ?? options.accentBar ?? true;
+
+  if (typeof value !== "boolean") {
+    throw new Error(`Invalid accentBar: ${value}. Use true or false.`);
+  }
+
+  return value;
+}
+
+function mergeSafeZones(...safeZones) {
+  const merged = {};
+
+  for (const safeZone of safeZones) {
+    if (safeZone == null) {
+      continue;
+    }
+
+    if (typeof safeZone !== "object") {
+      throw new Error(`Invalid safeZone: ${safeZone}. Use an object with block, inline, or both.`);
+    }
+
+    for (const [name, value] of Object.entries(safeZone)) {
+      merged[name] = value ?? merged[name];
+    }
+  }
+
+  return merged;
 }
 
 function normalizeSafeZone(value, name) {
@@ -268,13 +300,13 @@ function normalizeSafeZone(value, name) {
 }
 
 function renderSafeZoneCssVariables(safeZone = {}) {
-  return Object.entries(safeZone).map(([name, value]) => {
+  return Object.entries(safeZone).flatMap(([name, value]) => {
     if (!Object.hasOwn(safeZoneCssVariables, name)) {
       const availableKeys = Object.keys(safeZoneCssVariables).join(", ");
       throw new Error(`Unknown safe zone key "${name}". Available keys: ${availableKeys}.`);
     }
 
-    return `${safeZoneCssVariables[name]}: ${normalizeSafeZone(value, name)}`;
+    return value == null ? [] : `${safeZoneCssVariables[name]}: ${normalizeSafeZone(value, name)}`;
   });
 }
 
@@ -304,9 +336,9 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
     theme: card.theme ?? options.theme,
     size,
     fontSizes: { ...options.fontSizes, ...card.fontSizes },
-    safeZone: { ...options.safeZone, ...card.safeZone },
+    safeZone: mergeSafeZones(options.safeZone, card.safeZone),
   });
-  const verticalAlign = getVerticalAlign(card.verticalAlign ?? options.verticalAlign);
+  const verticalAlign = getVerticalAlign(card, options);
   const brand = images.brand
     ? renderImage(images.brand, "brand")
     : card.eyebrow
@@ -320,7 +352,7 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
   const background = images.background
     ? `<img class="background" src="${images.background}" alt="">`
     : "";
-  const hasAccentBar = card.accentBar ?? options.accentBar ?? true;
+  const hasAccentBar = getAccentBar(card, options);
   const { fontFaces, fontFamily } = resolveFont(options.font);
   const title = card.cardText ?? card.title;
   const description = card.cardText ? "" : card.description;

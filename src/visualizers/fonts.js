@@ -7,10 +7,10 @@ import { fileURLToPath } from "node:url";
 const bundledFamily = "Inter Variable";
 
 const fontFormats = {
-  ".otf": { mimeType: "font/otf", format: "opentype" },
-  ".ttf": { mimeType: "font/ttf", format: "truetype" },
-  ".woff": { mimeType: "font/woff", format: "woff" },
-  ".woff2": { mimeType: "font/woff2", format: "woff2" },
+  ".otf": { mimeType: "font/otf", format: "opentype", signatures: ["OTTO", "\0\x01\0\0"] },
+  ".ttf": { mimeType: "font/ttf", format: "truetype", signatures: ["\0\x01\0\0", "true"] },
+  ".woff": { mimeType: "font/woff", format: "woff", signatures: ["wOFF"] },
+  ".woff2": { mimeType: "font/woff2", format: "woff2", signatures: ["wOF2"] },
 };
 
 // One weight, or the range of a variable font.
@@ -26,9 +26,15 @@ function renderFontSource(file) {
     throw new Error(`Unsupported font file: ${file}. Supported formats: ${supported}.`);
   }
 
-  const { mimeType, format } = fontFormat;
+  const { mimeType, format, signatures } = fontFormat;
+  const content = readFileSync(file);
 
-  return `url(data:${mimeType};base64,${readFileSync(file, "base64")}) format("${format}")`;
+  // Chromium ignores a broken font without an error, and draws the text with another one.
+  if (!signatures.includes(content.toString("latin1", 0, 4))) {
+    throw new Error(`Not a valid ${extension} font file: ${file}.`);
+  }
+
+  return `url(data:${mimeType};base64,${content.toString("base64")}) format("${format}")`;
 }
 
 let bundledFontFaces;
@@ -58,7 +64,9 @@ function toCssString(value) {
   return `"${escaped}"`;
 }
 
-function renderFontFace(family, { src, weight = 400, style = "normal" } = {}) {
+function renderFontFace(family, file) {
+  const { src, weight = 400, style = "normal" } = file ?? {};
+
   if (typeof src !== "string" || !src) {
     throw new Error("Every entry in font.files needs a src with the path of a font file.");
   }

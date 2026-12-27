@@ -436,8 +436,21 @@ describe("layout options", () => {
     expect(render({ accentBar: true }, { accentBar: false })).toMatch(bar);
   });
 
+  it("treats null as not set", () => {
+    const html = render(
+      { accentBar: null, verticalAlign: null, safeZone: { block: null } },
+      { safeZone: { block: 10 } },
+    );
+
+    expect(html).toMatch(/class="card [^"]*vertical-align-space-between has-accent-bar"/);
+    expect(html).toContain("--spacing-safe-zone-block: 10px");
+    expect(render({ safeZone: { inline: null } })).not.toContain("inline: null");
+  });
+
   it("explains what is wrong with a layout option", () => {
     expect(() => render({ verticalAlign: "middle" })).toThrow("Invalid verticalAlign: middle");
+    expect(() => render({ accentBar: "false" })).toThrow("Invalid accentBar: false");
+    expect(() => render({ safeZone: "4rem" })).toThrow("Invalid safeZone: 4rem");
     expect(() => render({ safeZone: { top: 10 } })).toThrow('Unknown safe zone key "top"');
     expect(() => render({ safeZone: { block: -1 } })).toThrow("Invalid safe zone for block");
     expect(() => render({ safeZone: { inline: "1rem; color: red" } })).toThrow(
@@ -462,9 +475,9 @@ describe("font option", () => {
     );
   }
 
-  async function makeFontFile(name) {
+  async function makeFontFile(name, content = "wOF2") {
     const file = path.join(await makeTempDir(), name);
-    await writeFile(file, "font");
+    await writeFile(file, content);
     return file;
   }
 
@@ -473,14 +486,14 @@ describe("font option", () => {
       family: "Acme Sans",
       files: [
         { src: await makeFontFile("acme.woff2"), weight: "100 900" },
-        { src: await makeFontFile("acme-italic.ttf"), style: "italic" },
+        { src: await makeFontFile("acme-italic.ttf", "true"), style: "italic" },
       ],
     });
 
     expect(html).toContain('--font-body-family: "Acme Sans", system-ui, sans-serif;');
-    expect(html).toContain('url(data:font/woff2;base64,Zm9udA==) format("woff2")');
+    expect(html).toContain('url(data:font/woff2;base64,d09GMg==) format("woff2")');
     expect(html).toContain("font-weight: 100 900;");
-    expect(html).toContain('url(data:font/ttf;base64,Zm9udA==) format("truetype")');
+    expect(html).toContain('url(data:font/ttf;base64,dHJ1ZQ==) format("truetype")');
     expect(html).toContain("font-style: italic;");
     expect(html).not.toContain("Inter Variable");
   });
@@ -493,6 +506,14 @@ describe("font option", () => {
     );
   });
 
+  it("rejects a file that is not a font", async () => {
+    const src = await makeFontFile("acme.woff2", "<!doctype html>");
+
+    expect(() => renderWithFont({ family: "Acme", files: [{ src }] })).toThrow(
+      "Not a valid .woff2 font file",
+    );
+  });
+
   it("explains what is wrong with a font", async () => {
     const src = await makeFontFile("acme.woff2");
     const family = "Acme";
@@ -500,6 +521,7 @@ describe("font option", () => {
     expect(() => renderWithFont({ files: [{ src }] })).toThrow("needs a family name");
     expect(() => renderWithFont({ family })).toThrow("needs a files array");
     expect(() => renderWithFont({ family, files: [{}] })).toThrow("needs a src");
+    expect(() => renderWithFont({ family, files: [null] })).toThrow("needs a src");
     expect(() => renderWithFont({ family, files: [{ src: "acme.eot" }] })).toThrow(
       "Unsupported font file: acme.eot",
     );

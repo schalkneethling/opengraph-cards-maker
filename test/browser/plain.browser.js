@@ -177,6 +177,25 @@ describe("layout of the plain visualizer", () => {
     expect(details.bottom).toBeLessThan(summary.top);
   });
 
+  it("shortens the description before a short title loses most of its size", async () => {
+    const logo = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>')}`;
+    const { content, details, titleSize } = await withCard(
+      {
+        title: "Release notes",
+        description: "A description that is long enough to need a second line. ".repeat(3),
+        meta: [{ label: "Version", value: "2.4.0" }],
+        status: { label: "Ready", detail: "All checks passed" },
+        badge: "Stable",
+      },
+      {},
+      getLayout,
+      { ...images, brand: logo, support: [{ name: "Astro", detail: "Supported" }] },
+    );
+
+    expect(titleSize).toBeGreaterThan(50);
+    expect(details.bottom).toBeLessThanOrEqual(content.bottom + 1);
+  });
+
   it("treats a title size from the options as the largest size", async () => {
     const fontSizes = { title: 56 };
     const short = await withCard({}, { fontSizes }, getLayout);
