@@ -41,6 +41,18 @@ export interface Font {
 
 export type ContentAlign = "full-width" | "align-start" | "align-end";
 
+export type VerticalAlign = "start" | "center" | "end" | "space-between";
+
+/** A number of pixels, or a CSS length in `px` or `rem`. */
+export type SafeZoneValue = number | string;
+
+export interface SafeZone {
+  /** The space above and below the content. */
+  block?: SafeZoneValue;
+  /** The space to the left and right of the content. */
+  inline?: SafeZoneValue;
+}
+
 export interface ImageSource {
   src?: string;
   [key: string]: unknown;
@@ -74,6 +86,8 @@ export interface CardInput {
   fontSizes?: FontSizes;
   contentAlign?: ContentAlign;
   "content-align"?: ContentAlign;
+  verticalAlign?: VerticalAlign;
+  safeZone?: SafeZone;
   brand?: ImageSource;
   background?: ImageSource;
   eyebrow?: string;
@@ -145,9 +159,11 @@ export type PlainOptions = Pick<
   | "font"
   | "fontSizes"
   | "lang"
+  | "safeZone"
   | "template"
   | "templates"
   | "theme"
+  | "verticalAlign"
 >;
 
 export interface GenerateOpenGraphCardsOptions {
@@ -171,6 +187,10 @@ export interface GenerateOpenGraphCardsOptions {
   /** Replaces the bundled Inter in the plain look. */
   font?: Font;
   fontSizes?: FontSizes;
+  /** Where the default template puts the content. Defaults to `"space-between"`. */
+  verticalAlign?: VerticalAlign;
+  /** The space that the default template keeps free along the edges. */
+  safeZone?: SafeZone;
   templates?: Record<string, TemplateRenderer>;
   createCard?: (input: CardInput) => Card;
   allowHttpImages?: boolean;
@@ -247,9 +267,10 @@ export function renderCardDocument(
   card: Card,
   images: ResolvedCardImages,
   size?: CardSize,
-  options?: Pick<GenerateOpenGraphCardsOptions, "templates" | "theme" | "font" | "fontSizes"> & {
-    lang?: string;
-  },
+  options?: Pick<
+    GenerateOpenGraphCardsOptions,
+    "templates" | "theme" | "font" | "fontSizes" | "lang" | "safeZone" | "verticalAlign"
+  >,
 ): string;
 export function createArticleCard(input: CardInput): Card;
 export function createCard(

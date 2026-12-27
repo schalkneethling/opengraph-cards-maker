@@ -1,7 +1,10 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { renderCardDocument } from "../../src/index.js";
+import { generateOpenGraphCards, renderCardDocument } from "../../src/index.js";
 
 const launchOptions = process.env.OG_CARDS_CHROMIUM
   ? { executablePath: process.env.OG_CARDS_CHROMIUM }
@@ -78,5 +81,128 @@ describe("fonts of the plain visualizer", () => {
 
     expect(fonts).toEqual([{ familyName: "Inter", isCustomFont: true }]);
     expect(statuses).toEqual(["loaded"]);
+  });
+});
+
+// Reads where the parts of a finished card ended up.
+function getLayout(page) {
+  return page.evaluate(() => {
+    const title = document.querySelector("h1");
+    const text = document.createRange();
+    text.selectNodeContents(title);
+    const getBox = (selector) => document.querySelector(selector)?.getBoundingClientRect().toJSON();
+
+    return {
+      titleSize: parseFloat(getComputedStyle(title).fontSize),
+      lines: new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size,
+      content: getBox(".content"),
+      headline: getBox(".headline"),
+      details: getBox(".details"),
+      summary: getBox(".summary"),
+    };
+  });
+}
+
+const longTitle =
+  "Property-Based UI Testing With Bombadil: finding the bugs that your example based tests never thought to look for";
+
+describe("layout of the plain visualizer", () => {
+  it.each(["Shared First", longTitle])("spreads %s over the whole card", async (title) => {
+    const { content, headline, details } = await withCard({ title }, {}, getLayout);
+
+    expect(headline.top).toBeCloseTo(content.top, 0);
+    expect(details.bottom).toBeCloseTo(content.bottom, 0);
+  });
+
+  it("centers a card that has only a title", async () => {
+    const { content, headline } = await withCard({ cardText: "Shared First" }, {}, getLayout);
+
+    expect(headline.top - content.top).toBeCloseTo(content.bottom - headline.bottom, 0);
+  });
+
+  it("moves the content as one block for the other alignments", async () => {
+    const getAligned = (verticalAlign) => withCard({ verticalAlign }, {}, getLayout);
+    const start = await getAligned("start");
+    const center = await getAligned("center");
+    const end = await getAligned("end");
+
+    expect(start.headline.top).toBeCloseTo(start.content.top, 0);
+    expect(start.details.top).toBeCloseTo(start.headline.bottom, 0);
+    expect(center.headline.top - center.content.top).toBeCloseTo(
+      center.content.bottom - center.details.bottom,
+      0,
+    );
+    expect(end.details.bottom).toBeCloseTo(end.content.bottom, 0);
+    expect(end.details.top).toBeCloseTo(end.headline.bottom, 0);
+  });
+
+  it("makes a long title smaller until it takes three lines", async () => {
+    const short = await withCard({}, {}, getLayout);
+    const long = await withCard({ title: longTitle }, {}, getLayout);
+
+    expect(short.lines).toBe(1);
+    expect(long.lines).toBe(3);
+    expect(long.titleSize).toBeLessThan(short.titleSize);
+  });
+
+  it("photographs the card after the title has its final size", async () => {
+    const outputDir = await mkdtemp(path.join(os.tmpdir(), "og-cards-plain-"));
+
+    try {
+      const [{ outputPath }] = await generateOpenGraphCards({
+        outputDir,
+        launchOptions,
+        cards: [{ ...card, id: "long", title: longTitle }],
+      });
+      const expected = await withCard({ title: longTitle }, {}, (page) => page.screenshot());
+
+      expect((await readFile(outputPath)).equals(expected)).toBe(true);
+    } finally {
+      await rm(outputDir, { recursive: true, force: true });
+    }
+  });
+
+  it("makes the title smaller when the rest of the card needs the space", async () => {
+    const { content, details, summary } = await withCard(
+      {
+        title: "Everything needed for the release is ready",
+        meta: [{ label: "Version", value: "2.4.0" }],
+        badge: "Stable",
+      },
+      { safeZone: { block: 120 } },
+      getLayout,
+    );
+
+    expect(details.bottom).toBeLessThanOrEqual(content.bottom + 1);
+    expect(details.bottom).toBeLessThan(summary.top);
+  });
+
+  it("treats a title size from the options as the largest size", async () => {
+    const fontSizes = { title: 56 };
+    const short = await withCard({}, { fontSizes }, getLayout);
+    const long = await withCard({ title: longTitle }, { fontSizes }, getLayout);
+
+    expect(short.titleSize).toBe(56);
+    expect(long.titleSize).toBeLessThan(56);
+  });
+
+  it("makes a long word smaller before it breaks the word", async () => {
+    const { lines } = await withCard(
+      { title: "Donaudampfschifffahrtsgesellschaftskapitänsmütze" },
+      {},
+      getLayout,
+    );
+
+    expect(lines).toBe(1);
+  });
+
+  it("keeps the content inside the safe zone", async () => {
+    const { content } = await withCard(
+      { safeZone: { inline: 200 } },
+      { safeZone: { block: "5rem", inline: 100 } },
+      getLayout,
+    );
+
+    expect(content).toMatchObject({ top: 80, left: 200, right: 1000 });
   });
 });

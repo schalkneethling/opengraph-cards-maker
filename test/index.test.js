@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  createArticleCard,
   createCardsFromContentFiles,
   createMissingChromiumError,
   escapeHTML,
@@ -408,6 +409,37 @@ describe("image handling and rendering", () => {
         { brand: "", background: "", status: "", support: [] },
       ),
     ).toThrow('Unknown font size key "headline"');
+  });
+});
+
+describe("layout options", () => {
+  const render = (card, options) =>
+    renderCardDocument(
+      { title: "Title", description: "Description", ...card },
+      { brand: "", background: "", status: "", support: [] },
+      undefined,
+      options,
+    );
+
+  it("prefers the vertical alignment of the card over the global one", () => {
+    const html = render({ verticalAlign: "end" }, { verticalAlign: "center" });
+
+    expect(html).toContain('class="card content-align-full-width vertical-align-end"');
+  });
+
+  it("explains what is wrong with a layout option", () => {
+    expect(() => render({ verticalAlign: "middle" })).toThrow("Invalid verticalAlign: middle");
+    expect(() => render({ safeZone: { top: 10 } })).toThrow('Unknown safe zone key "top"');
+    expect(() => render({ safeZone: { block: -1 } })).toThrow("Invalid safe zone for block");
+    expect(() => render({ safeZone: { inline: "1rem; color: red" } })).toThrow(
+      "Invalid safe zone for inline",
+    );
+  });
+
+  it("passes the layout options of a card through createArticleCard", () => {
+    const options = { verticalAlign: "end", safeZone: { block: 0 } };
+
+    expect(createArticleCard({ title: "Title", ...options })).toMatchObject(options);
   });
 });
 

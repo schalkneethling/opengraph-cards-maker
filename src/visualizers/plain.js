@@ -29,6 +29,15 @@ export const fontSizeCssVariables = {
   supportDetail: "--font-size-support-detail",
 };
 
+const verticalAligns = ["start", "center", "end", "space-between"];
+
+const safeZoneCssVariables = {
+  block: "--spacing-safe-zone-block",
+  inline: "--spacing-safe-zone-inline",
+};
+
+const safeZonePattern = /^(?:0|(?:\d+|\d*\.\d+)(?:px|rem))$/;
+
 const fontSizeValuePattern =
   /^(?!(?:0+(?:\.0+)?|\.(?:0)+)(?:px|rem|em|%)$)(?:\d+|\d*\.\d+)(?:px|rem|em|%)$/;
 
@@ -212,7 +221,7 @@ function renderFontSizeCssVariables(fontSizes = {}) {
   return cssVariables;
 }
 
-function renderCssVariables(theme, size, fontSizes) {
+function renderCssVariables({ theme, size, fontSizes, safeZone }) {
   const resolvedTheme = {
     ...defaultTheme,
     ...theme,
@@ -228,6 +237,7 @@ function renderCssVariables(theme, size, fontSizes) {
     `--card-accent-background: ${resolvedTheme.accentBackground}`,
     `--card-border: ${resolvedTheme.border}`,
     ...renderFontSizeCssVariables(fontSizes),
+    ...renderSafeZoneCssVariables(safeZone),
   ].join("; ");
 }
 
@@ -235,6 +245,37 @@ function renderTemplate(template, replacements) {
   return template.replaceAll(/\{\{([a-zA-Z0-9]+)\}\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(replacements, key) ? replacements[key] : match,
   );
+}
+
+function getVerticalAlign(value = "space-between") {
+  if (!verticalAligns.includes(value)) {
+    throw new Error(`Invalid verticalAlign: ${value}. Use one of: ${verticalAligns.join(", ")}.`);
+  }
+
+  return value;
+}
+
+function normalizeSafeZone(value, name) {
+  if (Number.isFinite(value) && value >= 0) {
+    return `${value}px`;
+  }
+
+  if (typeof value === "string" && safeZonePattern.test(value.trim())) {
+    return value.trim();
+  }
+
+  throw new Error(`Invalid safe zone for ${name}: ${value}. Use a number, or a px or rem length.`);
+}
+
+function renderSafeZoneCssVariables(safeZone = {}) {
+  return Object.entries(safeZone).map(([name, value]) => {
+    if (!Object.hasOwn(safeZoneCssVariables, name)) {
+      const availableKeys = Object.keys(safeZoneCssVariables).join(", ");
+      throw new Error(`Unknown safe zone key "${name}". Available keys: ${availableKeys}.`);
+    }
+
+    return `${safeZoneCssVariables[name]}: ${normalizeSafeZone(value, name)}`;
+  });
 }
 
 function getContentAlignClass(card, hasBackground) {
@@ -259,10 +300,13 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
   }
 
   const hasBackground = Boolean(images.background);
-  const cssVariables = renderCssVariables(card.theme ?? options.theme, size, {
-    ...options.fontSizes,
-    ...card.fontSizes,
+  const cssVariables = renderCssVariables({
+    theme: card.theme ?? options.theme,
+    size,
+    fontSizes: { ...options.fontSizes, ...card.fontSizes },
+    safeZone: { ...options.safeZone, ...card.safeZone },
   });
+  const verticalAlign = getVerticalAlign(card.verticalAlign ?? options.verticalAlign);
   const brand = images.brand
     ? renderImage(images.brand, "brand")
     : card.eyebrow
@@ -280,18 +324,25 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
   const title = card.cardText ?? card.title;
   const description = card.cardText ? "" : card.description;
 
+  const details = [
+    description ? `<p class="description">${escapeHTML(description)}</p>` : "",
+    meta ? `<div class="meta">${meta}</div>` : "",
+  ].join("");
+
   return renderTemplate(defaultTemplate, {
     lang: escapeHTML(options.lang ?? "en"),
     cssVariables,
     fontFaces,
     fontFamily,
-    contentAlignClass: getContentAlignClass(card, hasBackground),
+    cardClasses: [
+      getContentAlignClass(card, hasBackground),
+      `vertical-align-${verticalAlign}`,
+    ].join(" "),
     supportColumns: String(Math.max(1, Math.min(4, images.support.length || 4))),
     background,
     brand,
     title: escapeHTML(title),
-    description: description ? `<p class="description">${escapeHTML(description)}</p>` : "",
-    meta: meta ? `<div class="meta">${meta}</div>` : "",
+    details: details ? `<div class="details">${details}</div>` : "",
     summary,
     support,
   });
@@ -303,6 +354,8 @@ export function createArticleCard(input) {
     theme: input.theme,
     fontSizes: input.fontSizes,
     contentAlign: input.contentAlign ?? input["content-align"],
+    verticalAlign: input.verticalAlign,
+    safeZone: input.safeZone,
     brand: input.brand,
     background: input.background,
     eyebrow: input.eyebrow ?? input.siteName,

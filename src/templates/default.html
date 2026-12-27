@@ -42,10 +42,11 @@
         --typo-l: 2.441rem;
         --typo-xl: 3.052rem;
         --typo-xxl: 3.815rem;
+        --typo-xxxl: 4.768rem;
 
-        --font-size-eyebrow: var(--typo-default);
-        --font-size-title: var(--typo-xxl);
-        --font-size-description: var(--typo-sm);
+        --font-size-eyebrow: var(--typo-sm);
+        --font-size-title: var(--typo-xxxl);
+        --font-size-description: 1.75rem;
         --font-size-status-label: var(--typo-default);
         --font-size-status-detail: var(--typo-default);
         --font-size-badge: var(--typo-default);
@@ -128,6 +129,34 @@
         z-index: 2;
       }
 
+      .content {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-block-size: 0;
+      }
+
+      .vertical-align-start .content {
+        justify-content: start;
+      }
+
+      .vertical-align-center .content {
+        justify-content: safe center;
+      }
+
+      .vertical-align-end .content {
+        justify-content: safe end;
+      }
+
+      /* Without details there is nothing to put at the other end of the card. */
+      .vertical-align-space-between .headline:only-child {
+        margin-block: auto;
+      }
+
+      .details {
+        padding-block-start: var(--spacing-lg);
+      }
+
       .content-align-start .content,
       .content-align-start .summary,
       .content-align-start .support,
@@ -166,6 +195,7 @@
         margin: 0;
         max-inline-size: 61.25rem;
         overflow-wrap: anywhere;
+        text-wrap: balance;
       }
 
       .description {
@@ -175,11 +205,12 @@
           var(--font-heading-family);
         font-weight: var(--font-body-weight);
         letter-spacing: var(--letter-spacing);
-        margin-block: var(--spacing-lg) 0;
+        margin-block: 0;
         max-inline-size: 62.5rem;
         overflow: hidden;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
+        text-wrap: pretty;
       }
 
       .summary {
@@ -324,15 +355,59 @@
     </style>
   </head>
   <body>
-    <main class="card {{contentAlignClass}}">
+    <main class="card {{cardClasses}}">
       {{background}}
       <section class="content">
-        {{brand}}
-        <h1>{{title}}</h1>
-        {{description}} {{meta}}
+        <div class="headline">
+          {{brand}}
+          <h1>{{title}}</h1>
+        </div>
+        {{details}}
       </section>
 
       {{summary}} {{support}}
     </main>
+    <script>
+      // Finds the largest title that fits. Only the browser knows where the lines break.
+      {
+        const maxLines = 3;
+        const smallest = 32;
+        const content = document.querySelector(".content");
+        const title = document.querySelector("h1");
+        const largest = parseFloat(getComputedStyle(title).fontSize);
+
+        const fits = (size) => {
+          title.style.fontSize = `${size}px`;
+
+          const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+          const lines = Math.round(title.offsetHeight / lineHeight);
+
+          return (
+            lines <= maxLines &&
+            title.scrollWidth <= title.clientWidth &&
+            content.scrollHeight <= content.clientHeight
+          );
+        };
+
+        const fitTitle = () => {
+          // A word may break in the middle only when it is too long for the smallest size.
+          title.style.overflowWrap = "normal";
+
+          let size = largest;
+
+          while (size > smallest && !fits(size)) {
+            size = Math.max(smallest, size - 1);
+          }
+
+          title.style.overflowWrap = "";
+        };
+
+        addEventListener("load", () => {
+          // The first layout asks for the fonts, and the promise waits for them.
+          fitTitle();
+          document.fonts.ready.then(fitTitle);
+        });
+      }
+    </script>
   </body>
 </html>
