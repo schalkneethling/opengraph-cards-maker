@@ -255,6 +255,22 @@ describe("image handling and rendering", () => {
     expect(await fileToDataUrl(imagePath)).toBe("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=");
   });
 
+  it.each([
+    [".svg", "image/svg+xml"],
+    [".png", "image/png"],
+    [".jpg", "image/jpeg"],
+    [".jpeg", "image/jpeg"],
+    [".webp", "image/webp"],
+    [".avif", "image/avif"],
+    [".WEBP", "image/webp"],
+    [".unknown", "application/octet-stream"],
+  ])("embeds a %s file as %s", async (extension, mimeType) => {
+    const imagePath = path.join(await makeTempDir(), `image${extension}`);
+    await writeFile(imagePath, "image");
+
+    expect(await fileToDataUrl(imagePath)).toBe(`data:${mimeType};base64,aW1hZ2U=`);
+  });
+
   it("refuses insecure image URLs unless explicitly allowed", async () => {
     await expect(
       resolveCardImages({ background: { src: "http://example.com/card.png" } }, {}),

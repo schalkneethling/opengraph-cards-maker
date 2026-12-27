@@ -61,6 +61,12 @@ await generateOpenGraphCards({
 - `theme`: Optional card-level color overrides.
 - `visual`: Optional settings for the [visualizer](visualizers.md) in use.
 
+## Images
+
+Local images for `brand.src`, `brandSrc`, `background.src`, `status.icon`, and the `icon` of a
+support item can be AVIF, JPEG, PNG, SVG, or WebP files. The generator recognizes them by their
+file extension.
+
 ## Theme
 
 ```json

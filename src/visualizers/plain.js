@@ -31,6 +31,15 @@ export const fontSizeCssVariables = {
 const fontSizeValuePattern =
   /^(?!(?:0+(?:\.0+)?|\.(?:0)+)(?:px|rem|em|%)$)(?:\d+|\d*\.\d+)(?:px|rem|em|%)$/;
 
+const imageMimeTypes = {
+  ".avif": "image/avif",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+};
+
 export function escapeHTML(value = "") {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -42,14 +51,7 @@ export function escapeHTML(value = "") {
 export async function fileToDataUrl(file) {
   const content = await fs.readFile(file);
   const extension = path.extname(file).toLowerCase();
-  const mimeType =
-    extension === ".svg"
-      ? "image/svg+xml"
-      : extension === ".png"
-        ? "image/png"
-        : extension === ".jpg" || extension === ".jpeg"
-          ? "image/jpeg"
-          : "application/octet-stream";
+  const mimeType = imageMimeTypes[extension] ?? "application/octet-stream";
 
   return `data:${mimeType};base64,${content.toString("base64")}`;
 }
