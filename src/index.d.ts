@@ -26,6 +26,19 @@ export interface FontSizes {
   supportDetail?: FontSizeValue;
 }
 
+export interface FontFile {
+  /** The path of a WOFF2, WOFF, TTF, or OTF file. */
+  src: string;
+  /** One weight, or the range of a variable font, such as `"100 900"`. Defaults to `400`. */
+  weight?: number | string;
+  style?: "normal" | "italic";
+}
+
+export interface Font {
+  family: string;
+  files: FontFile[];
+}
+
 export type ContentAlign = "full-width" | "align-start" | "align-end";
 
 export interface ImageSource {
@@ -129,6 +142,7 @@ export type PlainOptions = Pick<
   | "brand"
   | "brandSrc"
   | "createCard"
+  | "font"
   | "fontSizes"
   | "lang"
   | "template"
@@ -154,6 +168,8 @@ export interface GenerateOpenGraphCardsOptions {
   brandSrc?: string;
   template?: string;
   theme?: Theme;
+  /** Replaces the bundled Inter in the plain look. */
+  font?: Font;
   fontSizes?: FontSizes;
   templates?: Record<string, TemplateRenderer>;
   createCard?: (input: CardInput) => Card;
@@ -231,7 +247,7 @@ export function renderCardDocument(
   card: Card,
   images: ResolvedCardImages,
   size?: CardSize,
-  options?: Pick<GenerateOpenGraphCardsOptions, "templates" | "theme" | "fontSizes"> & {
+  options?: Pick<GenerateOpenGraphCardsOptions, "templates" | "theme" | "font" | "fontSizes"> & {
     lang?: string;
   },
 ): string;

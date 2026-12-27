@@ -14,6 +14,20 @@ function resolvePathIfRelative(value, baseDir) {
   return path.resolve(baseDir, value);
 }
 
+function resolveFontPaths(font, baseDir) {
+  if (!Array.isArray(font.files)) {
+    return font;
+  }
+
+  return {
+    ...font,
+    files: font.files.map((file) => ({
+      ...file,
+      src: file.src && path.resolve(baseDir, file.src),
+    })),
+  };
+}
+
 export function normalizeConfig(config, baseDir) {
   const outputDir = config.outputDir ? path.resolve(baseDir, config.outputDir) : undefined;
   const cards = (config.cards ?? []).map((card) => ({
@@ -45,6 +59,7 @@ export function normalizeConfig(config, baseDir) {
 
   return {
     ...config,
+    font: config.font && resolveFontPaths(config.font, baseDir),
     outputDir,
     cleanOutputDir: config.cleanOutputDir,
     cards,

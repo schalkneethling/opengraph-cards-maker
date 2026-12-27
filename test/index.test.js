@@ -411,6 +411,66 @@ describe("image handling and rendering", () => {
   });
 });
 
+describe("font option", () => {
+  function renderWithFont(font) {
+    return renderCardDocument(
+      { title: "Title", description: "Description" },
+      { brand: "", background: "", status: "", support: [] },
+      undefined,
+      { font },
+    );
+  }
+
+  async function makeFontFile(name) {
+    const file = path.join(await makeTempDir(), name);
+    await writeFile(file, "font");
+    return file;
+  }
+
+  it("embeds each font file with its format, weight, and style", async () => {
+    const html = renderWithFont({
+      family: "Acme Sans",
+      files: [
+        { src: await makeFontFile("acme.woff2"), weight: "100 900" },
+        { src: await makeFontFile("acme-italic.ttf"), style: "italic" },
+      ],
+    });
+
+    expect(html).toContain('--font-body-family: "Acme Sans", system-ui, sans-serif;');
+    expect(html).toContain('url(data:font/woff2;base64,Zm9udA==) format("woff2")');
+    expect(html).toContain("font-weight: 100 900;");
+    expect(html).toContain('url(data:font/ttf;base64,Zm9udA==) format("truetype")');
+    expect(html).toContain("font-style: italic;");
+    expect(html).not.toContain("Inter Variable");
+  });
+
+  it("keeps a family name from ending the style sheet", async () => {
+    const src = await makeFontFile("acme.woff2");
+
+    expect(renderWithFont({ family: "</style><script>", files: [{ src }] })).not.toContain(
+      "</style><script>",
+    );
+  });
+
+  it("explains what is wrong with a font", async () => {
+    const src = await makeFontFile("acme.woff2");
+    const family = "Acme";
+
+    expect(() => renderWithFont({ files: [{ src }] })).toThrow("needs a family name");
+    expect(() => renderWithFont({ family })).toThrow("needs a files array");
+    expect(() => renderWithFont({ family, files: [{}] })).toThrow("needs a src");
+    expect(() => renderWithFont({ family, files: [{ src: "acme.eot" }] })).toThrow(
+      "Unsupported font file: acme.eot",
+    );
+    expect(() => renderWithFont({ family, files: [{ src, weight: "400; }" }] })).toThrow(
+      "Invalid font weight",
+    );
+    expect(() => renderWithFont({ family, files: [{ src, style: "slanted" }] })).toThrow(
+      "Invalid font style",
+    );
+  });
+});
+
 describe("Playwright browser diagnostics", () => {
   it("recognizes the common missing-browser launch error", () => {
     expect(

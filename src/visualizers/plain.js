@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { defaultCardSize } from "../size.js";
+import { resolveFont } from "./fonts.js";
 
 const defaultTemplate = readFileSync(new URL("../templates/default.html", import.meta.url), "utf8");
 
@@ -275,12 +276,15 @@ export function renderCardDocument(card, images, size = defaultCardSize, options
   const background = images.background
     ? `<img class="background" src="${images.background}" alt="">`
     : "";
+  const { fontFaces, fontFamily } = resolveFont(options.font);
   const title = card.cardText ?? card.title;
   const description = card.cardText ? "" : card.description;
 
   return renderTemplate(defaultTemplate, {
     lang: escapeHTML(options.lang ?? "en"),
     cssVariables,
+    fontFaces,
+    fontFamily,
     contentAlignClass: getContentAlignClass(card, hasBackground),
     supportColumns: String(Math.max(1, Math.min(4, images.support.length || 4))),
     background,

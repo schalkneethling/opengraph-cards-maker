@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <style>
+      {{fontFaces}}
+
       :root {
         --spacing-2xs: 0.5rem;
         --spacing-xs: 0.625rem;
@@ -15,8 +17,7 @@
         --spacing-safe-zone-inline: 4.75rem;
         --scale-ratio: 1.2;
 
-        --font-body-family:
-          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-body-family: {{fontFamily}}, system-ui, sans-serif;
         --font-heading-family: var(--font-body-family);
 
         --font-body-weight: 400;
@@ -62,9 +63,9 @@
           var(--font-heading-family);
         --font-m: var(--font-heading-weight) var(--typo-m)/var(--line-height)
           var(--font-heading-family);
-        --font-l: var(--font-heading-weight) var(--typo-l)/var(---line-height-tight)
+        --font-l: var(--font-heading-weight) var(--typo-l)/var(--line-height-tight)
           var(--font-heading-family);
-        --font-xl: var(--font-heading-weight) var(--typo-xl)/var(---line-height-tight)
+        --font-xl: var(--font-heading-weight) var(--typo-xl)/var(--line-height-tight)
           var(--font-heading-family);
         --font-xxl: var(--font-heading-weight) var(--typo-xxl)/var(--line-height-tight)
           var(--font-heading-family);

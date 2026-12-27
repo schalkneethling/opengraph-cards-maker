@@ -26,6 +26,7 @@ await generateOpenGraphCards({
 - `width`: Image width. Defaults to `1200`.
 - `height`: Image height. Defaults to `630`.
 - `brandSrc`: Optional default logo path, HTTPS URL, or data URL.
+- `font`: Optional [font](#font) for the default template. Defaults to Inter.
 - `fontSizes`: Optional default font-size overrides for the default template.
 - `theme`: Optional colors for the default template.
 - `templates`: Optional map of template render functions.
@@ -82,6 +83,30 @@ file extension.
 
 Themes are intentionally visual, not semantic. Projects can map their own
 statuses or categories to these colors before passing cards to the generator.
+
+## Font
+
+The default template draws its text with a copy of Inter that ships with the package, so a card
+looks the same on your computer and in CI. It covers Latin, Vietnamese, Greek, and Cyrillic. Text
+in other scripts falls back to a font of the machine that builds the card.
+
+To use your own font, name it and list its files:
+
+```json
+{
+  "font": {
+    "family": "Acme Sans",
+    "files": [{ "src": "./fonts/acme-sans.woff2", "weight": "100 900" }]
+  }
+}
+```
+
+- `src`: The path of a WOFF2, WOFF, TTF, or OTF file. Paths resolve like image paths.
+- `weight`: One weight, or the range of a variable font. Defaults to `400`.
+- `style`: `"normal"` or `"italic"`. Defaults to `"normal"`.
+
+The template uses weights from 400 to 760. For a font without a variable version, add at least a
+regular and a bold file.
 
 ## Font Sizes
 
