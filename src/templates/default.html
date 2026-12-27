@@ -404,6 +404,11 @@
           description?.style.removeProperty("-webkit-line-clamp");
 
           const textSize = shrink(largest, smallest, textFits);
+
+          if (title.scrollWidth > title.clientWidth) {
+            title.style.overflowWrap = "";
+          }
+
           // When the rest of the card needs space, the title gives up some of its size, then
           // the description its second line, and only then the title the rest.
           const stillLarge = Math.max(Math.min(smallest, textSize), textSize * 0.7);

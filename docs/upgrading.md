@@ -5,7 +5,7 @@
 **Install Playwright yourself.** It is now a peer dependency, so the generator uses the same copy
 as the rest of your project. Run `pnpm add -D playwright`, or give it the version of
 `@playwright/test` if you have that. A script that installs Chromium through the generator's own
-copy of Playwright is no longer needed. `playwright install chromium` is enough.
+copy of Playwright is no longer needed. `pnpm exec playwright install chromium` is enough.
 
 **Look at your cards again.** Cards that use the default template change:
 

@@ -215,6 +215,20 @@ describe("layout of the plain visualizer", () => {
     expect(lines).toBe(1);
   });
 
+  it("keeps both lines of the description when a word has to break", async () => {
+    const { details } = await withCard(
+      {
+        title: "W".repeat(60),
+        description: "A description that is long enough to need a second line. ".repeat(3),
+      },
+      {},
+      getLayout,
+    );
+
+    // One line is 42 pixels high, and the space above it 18.
+    expect(details.height).toBeGreaterThan(90);
+  });
+
   it("keeps the content inside the safe zone", async () => {
     const { content } = await withCard(
       { safeZone: { inline: 200 } },
