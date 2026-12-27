@@ -42,11 +42,11 @@ For Netlify, set `PLAYWRIGHT_BROWSERS_PATH=0` and use a build command like:
 
 ```toml
 [build]
-  command = "pnpm run setup:playwright && pnpm run build"
-  publish = "dist"
+command = "pnpm run setup:playwright && pnpm run build"
+publish = "dist"
 
 [build.environment]
-  PLAYWRIGHT_BROWSERS_PATH = "0"
+PLAYWRIGHT_BROWSERS_PATH = "0"
 ```
 
 For GitHub Actions, cache `~/.cache/ms-playwright` and run the CI setup script

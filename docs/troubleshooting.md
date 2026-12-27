@@ -91,11 +91,11 @@ Chromium before the site build:
 
 ```toml
 [build]
-  command = "pnpm run setup:playwright && pnpm run build"
-  publish = "dist"
+command = "pnpm run setup:playwright && pnpm run build"
+publish = "dist"
 
 [build.environment]
-  PLAYWRIGHT_BROWSERS_PATH = "0"
+PLAYWRIGHT_BROWSERS_PATH = "0"
 ```
 
 ### Vercel and Other CI
